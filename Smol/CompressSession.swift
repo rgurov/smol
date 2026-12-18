@@ -52,6 +52,9 @@ struct SectionSettings<Format: Hashable, Limit: Hashable>: Equatable {
     var quality: Double?
     var limit: Limit?
 
+    /// A Fit under limit must be a positive size before anything is planned with it.
+    var isValid: Bool { choice != .fitUnder || fitUnder > 0 }
+
     var preset: Preset {
         switch choice {
         case .bestQuality: .bestQuality
@@ -152,7 +155,10 @@ final class CompressSession {
     var photoSources: [PhotoSource] { items.compactMap { if case .photo(let photo) = $0.source { photo } else { nil } } }
     var videoInput: Int64 { videoSources.reduce(0) { $0 + $1.fileSize } }
     var photoInput: Int64 { photoSources.reduce(0) { $0 + $1.fileSize } }
-    var canCompress: Bool { phase == .configuring && items.contains { $0.source != nil } }
+    var canCompress: Bool {
+        phase == .configuring && items.contains { $0.source != nil }
+            && (videoSources.isEmpty || videos.isValid) && (photoSources.isEmpty || photos.isValid)
+    }
 
     /// Both sections' estimate, once both are known.
     var totalEstimate: Totals? {
@@ -243,7 +249,7 @@ final class CompressSession {
     private func refreshVideoEstimate() {
         estimateTasks[.video]?.cancel()
         let sources = videoSources
-        guard !sources.isEmpty else { return }
+        guard !sources.isEmpty, videos.isValid else { return }
         let options = videos.options
         let jobs = sources.map { ($0, plan($0, options)) }
         videoEstimate = jobs.reduce(Totals()) { $0 + quickEstimate($1.0, $1.1) }
@@ -261,7 +267,7 @@ final class CompressSession {
     private func refreshPhotoEstimate() {
         estimateTasks[.photo]?.cancel()
         let sources = photoSources
-        guard !sources.isEmpty else { return }
+        guard !sources.isEmpty, photos.isValid else { return }
         let options = photos.options
         photoEstimate = nil
         estimateTasks[.photo] = Task {
