@@ -192,14 +192,16 @@ func encodeVideo(_ source: VideoSource, _ plan: VideoPlan, range: CMTimeRange? =
 }
 
 /// Moves samples from reader to writer. Everything but `cancelled` is touched only on `queue`, which runs one
-/// `requestMediaDataWhenReady` block at a time; `cancelled` is set from whatever thread cancels the task.
+/// `requestMediaDataWhenReady` block at a time. Cancelling, or the reader or writer failing, finishes every
+/// input there, so `run` returns even when no input becomes ready again.
 private final class Pump: @unchecked Sendable {
     private let reader: AVAssetReader
     private let writer: AVAssetWriter
     private let pairs: [(output: AVAssetReaderOutput, input: AVAssetWriterInput)]
     private let queue = DispatchQueue(label: "smol.video-pump")
-    private let cancelled = OSAllocatedUnfairLock(initialState: false)
     private let group = DispatchGroup()
+    private let cancelled = OSAllocatedUnfairLock(initialState: false)
+    /// True until pumping starts, so a cancel that arrives earlier finishes nothing twice.
     private var finished: [Bool]
     private var lastReport = 0.0
 
@@ -207,22 +209,37 @@ private final class Pump: @unchecked Sendable {
         self.reader = reader
         self.writer = writer
         self.pairs = pairs.map { (output: $0.0, input: $0.1) }
-        finished = pairs.map { _ in false }
+        finished = pairs.map { _ in true }
     }
 
-    func cancel() { cancelled.withLock { $0 = true } }
+    func cancel() {
+        cancelled.withLock { $0 = true }
+        queue.async { self.pairs.indices.forEach(self.finish) }
+    }
 
     func run(range: CMTimeRange, progress: (@Sendable (Double) -> Void)?) async throws {
+        try Task.checkCancellation()
         guard reader.startReading() else { throw reader.error ?? CocoaError(.fileReadUnknown) }
         guard writer.startWriting() else { throw writer.error ?? CocoaError(.fileWriteUnknown) }
         writer.startSession(atSourceTime: range.start)
-        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-            for i in pairs.indices {
-                group.enter()
-                pairs[i].input.requestMediaDataWhenReady(on: queue) { self.pump(i, range: range, progress: progress) }
-            }
-            group.notify(queue: queue) { done.resume() }
+        // AVFoundation promises no further ready callback once the writer fails, so check its status as well.
+        let watch = DispatchSource.makeTimerSource(queue: queue)
+        watch.setEventHandler {
+            if self.reader.status == .failed || self.writer.status == .failed { self.pairs.indices.forEach(self.finish) }
         }
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            queue.async { [self] in
+                for i in pairs.indices {
+                    group.enter()
+                    finished[i] = false
+                    if cancelled.withLock({ $0 }) { finish(i) } else { pairs[i].input.requestMediaDataWhenReady(on: queue) { self.pump(i, range: range, progress: progress) } }
+                }
+                group.notify(queue: queue) { done.resume() }
+                watch.schedule(deadline: .now() + 0.5, repeating: 0.5)
+                watch.resume()
+            }
+        }
+        watch.cancel()
         if cancelled.withLock({ $0 }) {
             reader.cancelReading()
             writer.cancelWriting()

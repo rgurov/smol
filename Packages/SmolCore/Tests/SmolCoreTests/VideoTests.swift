@@ -113,6 +113,37 @@ struct Played {
         #expect(folder.contents == ["long.mov"])
     }
 
+    @Test func cancelBeforeStartWritesNothing() async throws {
+        let folder = TempFolder()
+        let input = folder.file("clip.mov")
+        try await makeClip(at: input)
+        let source = try await probeVideo(input)
+        let output = folder.file("clip (smol).mp4")
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            try await compressVideo(source, plan(source, VideoOptions()), to: output) { _ in }
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(folder.contents == ["clip.mov"])
+    }
+
+    /// A full disk fails the writer mid-encode: the encode must end with an error, not hang, and leave no file.
+    @Test(.timeLimit(.minutes(1))) func fullDiskFailsWithoutHanging() async throws {
+        let folder = TempFolder()
+        let input = folder.file("long.mov")
+        try await makeClip(at: input, seconds: 20, width: 1280, height: 720)
+        let source = try await probeVideo(input)
+        let volume = try SmallVolume(in: folder)
+        defer { volume.detach() }
+        let free = try volume.url.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity ?? 0
+        try Data(count: max(0, free - 100_000)).write(to: volume.url.appendingPathComponent("filler"))
+        let p = plan(source, VideoOptions(preset: .bestQuality, format: .movHEVC))
+        let output = volume.url.appendingPathComponent("out.mov")
+        await #expect(throws: SmolError.self) { try await compressVideo(source, p, to: output) { _ in } }
+        // HFS+ keeps its own hidden files (.fseventsd, .Trashes) at the root.
+        #expect(try FileManager.default.contentsOfDirectory(atPath: volume.url.path).filter { !$0.hasPrefix(".") || $0.hasPrefix(".smol") } == ["filler"])
+    }
+
     @Test func shortClipEstimateIsTheRealSize() async throws {
         let folder = TempFolder()
         let input = folder.file("clip.mov")

@@ -76,12 +76,14 @@ func fileSize(_ url: URL) -> Int64 {
 }
 
 /// Writes an H.264 .mov with moving stripes and, optionally, a mono AAC sine. `rotated` stores it with a
-/// quarter-turn transform, the way phones store portrait video.
-func makeClip(at url: URL, seconds: Double = 2, width: Int = 320, height: Int = 240, fps: Int32 = 30, rotated: Bool = false, audio: Bool = true, pcmAudio: Bool = false) async throws {
+/// quarter-turn transform, the way phones store portrait video; `transform` stores any other.
+func makeClip(at url: URL, seconds: Double = 2, width: Int = 320, height: Int = 240, fps: Double = 30, rotated: Bool = false,
+              transform: CGAffineTransform? = nil, audio: Bool = true, pcmAudio: Bool = false) async throws {
     let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
     let video = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height])
     video.expectsMediaDataInRealTime = false
     if rotated { video.transform = CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: CGFloat(height), ty: 0) }
+    if let transform { video.transform = transform }
     let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: video, sourcePixelBufferAttributes: [
         kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: width, kCVPixelBufferHeightKey as String: height])
     writer.add(video)
@@ -109,7 +111,7 @@ func makeClip(at url: URL, seconds: Double = 2, width: Int = 320, height: Int = 
             let base = CVPixelBufferGetBaseAddress(buffer!)!, stride = CVPixelBufferGetBytesPerRow(buffer!)
             for y in 0..<height { memset(base + y * stride, Int32((y * 3 + frame * 5) & 0xFF), width * 4) }
             CVPixelBufferUnlockBaseAddress(buffer!, [])
-            precondition(adaptor.append(buffer!, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: fps)))
+            precondition(adaptor.append(buffer!, withPresentationTime: CMTime(seconds: Double(frame) / fps, preferredTimescale: 600)))
             frame += 1
             if frame == frames { video.markAsFinished() }
         } else if audioSample < audioSamples && sound.isReadyForMoreMediaData {
@@ -132,4 +134,29 @@ func makeClip(at url: URL, seconds: Double = 2, width: Int = 320, height: Int = 
     }
     await writer.finishWriting()
     precondition(writer.status == .completed, "\(String(describing: writer.error))")
+}
+
+/// A 1 MB HFS+ disk image mounted inside `folder`, for filling up.
+struct SmallVolume {
+    let url: URL
+
+    init(in folder: TempFolder) throws {
+        url = folder.file("volume")
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        let image = folder.file("small.dmg")
+        try Self.hdiutil("create", "-quiet", "-size", "1m", "-fs", "HFS+", "-volname", "smol-test", image.path)
+        try Self.hdiutil("attach", "-quiet", "-nobrowse", "-mountpoint", url.path, image.path)
+    }
+
+    func detach() { try? Self.hdiutil("detach", "-quiet", "-force", url.path) }
+
+    private static func hdiutil(_ arguments: String...) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
+        process.arguments = arguments
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else { throw CocoaError(.fileWriteUnknown) }
+    }
 }
