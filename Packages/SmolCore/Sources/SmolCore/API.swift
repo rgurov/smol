@@ -47,6 +47,9 @@ func writeThenMove(to destination: URL, _ write: (URL) async throws -> Void) asy
     do {
         try await write(temp)
         try FileManager.default.moveItem(at: temp, to: destination)
+    } catch CocoaError.fileWriteFileExists {
+        try? FileManager.default.removeItem(at: temp)
+        throw SmolError.encodingFailed(fileName: destination.lastPathComponent, reason: "A file with that name already exists.")
     } catch {
         try? FileManager.default.removeItem(at: temp)
         throw error

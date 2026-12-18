@@ -145,7 +145,9 @@ import Testing
         guard case .photo(let source) = try await probe(input) else { Issue.record("not a photo"); return }
         let taken = folder.file("taken.jpg")
         try Data("keep me".utf8).write(to: taken)
-        await #expect(throws: SmolError.self) { try await compressPhoto(source, plan(source, PhotoOptions()), to: taken) }
+        await #expect(throws: SmolError.encodingFailed(fileName: "taken.jpg", reason: "A file with that name already exists.")) {
+            try await compressPhoto(source, plan(source, PhotoOptions()), to: taken)
+        }
         #expect(try Data(contentsOf: taken) == Data("keep me".utf8))
         #expect(Set(folder.contents) == ["photo.jpg", "taken.jpg"])
     }

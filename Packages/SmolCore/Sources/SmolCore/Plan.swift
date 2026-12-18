@@ -114,9 +114,10 @@ extension PixelSize {
     var pixels: Int { width * height }
 }
 
-/// HEVC bits per pixel at a constant quality, from the encoding prototype's placeholder table (pan-over-photo
-/// camera clip and a screen recording, 4 s keyframe interval). Interpolated log-linearly between rows.
-private let hevcBitsPerPixel: [(quality: Double, bpp: Double)] = [(0.45, 0.0045), (0.60, 0.008), (0.85, 0.07)]
+/// HEVC bits per pixel at a constant quality: the geometric mean of a camera-like clip and a screen recording,
+/// measured at the presets' qualities with a 4 s keyframe interval (MeasureTests). Content moves real values
+/// about 3x either way, which is why `sampledEstimate` replaces this. Interpolated log-linearly between rows.
+private let hevcBitsPerPixel: [(quality: Double, bpp: Double)] = [(0.50, 0.0058), (0.65, 0.0084), (0.80, 0.026)]
 
 func bitsPerPixel(quality: Double, codec: VideoCodec) -> Double {
     let rows = hevcBitsPerPixel
