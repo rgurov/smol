@@ -1,5 +1,3 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+# Smol
 
-# smol
-
-Created in [T3 Code](https://t3.codes).
+Compress videos and photos from Finder's right-click Quick Actions menu on macOS.
