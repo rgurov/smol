@@ -1,15 +1,23 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import UserNotifications
 import os
 
 private let log = Logger(subsystem: "io.github.rgurov.smol", category: "app")
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotificationCenterDelegate {
     private var windows: Set<NSWindow> = []
-    private var sessions: [NSWindow: CompressSession] = [:]
+    private(set) var sessions: [NSWindow: CompressSession] = [:]
+    /// Sessions whose window closed and that are still removing their partial files. Quitting waits for them.
+    private var stopping = 0
+    private var quitWhenStopped = false
     private var receivedFiles = false
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        UNUserNotificationCenter.current().delegate = self
+    }
 
     func application(_ application: NSApplication, open urls: [URL]) {
         log.notice("open call with \(urls.count, privacy: .public) URLs: \(urls.map(\.path), privacy: .public)")
@@ -22,6 +30,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if let folder = UserDefaults.standard.string(forKey: "snapshot") {
             Snapshots.render(to: URL(fileURLWithPath: folder))
             exit(0)
+        }
+        if let folder = UserDefaults.standard.string(forKey: "e2e") {
+            return E2E.run(URL(fileURLWithPath: folder), app: self)
         }
         #endif
         log.notice("did finish launching, received files: \(self.receivedFiles, privacy: .public)")
@@ -37,11 +48,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
+    /// Quitting cancels every encode and quits again once each has removed its partial file.
+    /// Not `.terminateLater`: the main actor doesn't run while AppKit waits for that reply.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        sessions.values.forEach(stop)
+        sessions.removeAll()
+        guard stopping > 0 else { return .terminateNow }
+        quitWhenStopped = true
+        return .terminateCancel
+    }
+
+    private func stop(_ session: CompressSession) {
+        stopping += 1
+        Task {
+            await session.stop()
+            stopping -= 1
+            if stopping == 0, quitWhenStopped { NSApp.terminate(nil) }
+        }
+    }
+
+    #if DEBUG
+    func applicationWillTerminate(_ notification: Notification) { E2E.report() }
+    #endif
+
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow else { return }
         windows.remove(window)
         // Closing the window mid-encode stops the encode, since the app quits after its last window.
-        sessions.removeValue(forKey: window)?.cancel()
+        if let session = sessions.removeValue(forKey: window) { stop(session) }
+    }
+
+    /// Smol only posts a notification when its window isn't key, so show it even while Smol is frontmost.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
     }
 
     private func openCompressWindow(_ urls: [URL]) {
