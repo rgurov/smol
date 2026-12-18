@@ -54,6 +54,7 @@ func encodePhoto(_ image: CGImageSource, type: String, quality: Double, maxLongE
 /// 3-step bisection between them), then by size at the floor quality, scaled by bytes per pixel and shrunk
 /// 10% a step. `nil` when nothing fits. Lossless output (PNG) skips straight to resizing.
 func fitPhoto(under target: Int64, quality: Double, longEdge: Int, lossy: Bool, encode: (_ quality: Double, _ longEdge: Int) throws -> Data) throws -> Data? {
+    guard target > 0 else { return nil }
     var best: Data?
     func size(_ q: Double, _ edge: Int) throws -> Int64 {
         let data = try encode(q, edge)

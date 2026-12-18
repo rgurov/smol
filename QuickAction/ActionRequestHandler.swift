@@ -32,7 +32,7 @@ final class ActionRequestHandler: NSObject, NSExtensionRequestHandling {
                 _ = try await NSWorkspace.shared.open(urls, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
                 context.completeRequest(returningItems: nil)
             } catch {
-                log.error("handoff to \(app.path, privacy: .public) failed: \(error, privacy: .public)")
+                log.error("handoff failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
                 context.cancelRequest(withError: error)
             }
         }

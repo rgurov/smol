@@ -26,7 +26,8 @@ func probeVideo(_ url: URL, fileSize: Int64) async throws(SmolError) -> VideoSou
 func videoSource(_ url: URL, fileSize: Int64, duration: Double, natural: CGSize, transform: CGAffineTransform, frameRate: Float,
                  dataRate: Float, audioRate: Float, isTenBit: Bool) throws(SmolError) -> VideoSource {
     let shown = CGRect(origin: .zero, size: natural).applying(transform)
-    guard duration > 0, duration <= 1e6, (2...100_000).contains(shown.width), (2...100_000).contains(shown.height) else {
+    guard duration > 0, duration <= 1e6, (2...100_000).contains(natural.width), (2...100_000).contains(natural.height),
+          (2...100_000).contains(shown.width), (2...100_000).contains(shown.height) else {
         throw .unreadable(fileName: url.lastPathComponent)
     }
     func bitsPerSecond(_ rate: Float) -> Int { rate.isFinite && rate > 0 ? Int(min(rate, 1e12)) : 0 }
@@ -90,7 +91,7 @@ public func sampledEstimate(_ source: VideoSource, _ plan: VideoPlan) async thro
         let frames = (source.duration * source.frameRate).rounded()
         let keyframeCount = (source.duration / 4).rounded(.up)
         // Windows of keyframes only (a very low frame rate) say nothing about the frames between them.
-        if others.isEmpty && frames > keyframeCount { return quick }
+        if keyframes.isEmpty || (others.isEmpty && frames > keyframeCount) { return quick }
         let video = mean(keyframes) * keyframeCount + mean(others) * max(0, frames - keyframeCount)
         let audio = Double(source.audioBitrate) * source.duration / 8
         return Estimate(bytes: Int64((video + audio) * 1.001), seconds: quick.seconds)  // 0.1% container overhead

@@ -70,7 +70,7 @@ func fitUnderBitrate(bytes: Int64, duration: Double, audioBitrate: Int) -> Int {
     let margin = duration >= 15 ? 0.90 : 0.85
     // shortcut: audio is passed through, so a target smaller than the audio alone overshoots; re-encode audio if that bites.
     // Clamped to 1 TB first, so an absurd target can't overflow Int.
-    return max(64_000, Int(min(Double(bytes), 1e12) * 8 * margin / max(duration, 0.1)) - audioBitrate)
+    return max(64_000, Int(min(max(Double(bytes), 0), 1e12) * 8 * margin / max(duration, 0.1)) - audioBitrate)
 }
 
 /// The single Fit under retry: scale the bitrate by how far the first pass overshot; H.264 also drops one size

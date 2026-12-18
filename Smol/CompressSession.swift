@@ -275,7 +275,9 @@ final class CompressSession {
 
     /// Shows the instant estimate now, then replaces it with a sampled one once the picks stop changing.
     private func refreshVideoEstimate() {
-        estimateTasks[.video]?.cancel()
+        // Keep the superseded task reachable, so stop() also waits for its temp folder cleanup.
+        let previous = estimateTasks[.video]
+        previous?.cancel()
         let sources = videoSources
         guard !sources.isEmpty else { return }
         guard videos.isValid else { return videoEstimate = .unavailable }
@@ -283,6 +285,7 @@ final class CompressSession {
         let jobs = sources.map { ($0, plan($0, options)) }
         videoEstimate = .ready(jobs.reduce(Totals()) { $0 + quickEstimate($1.0, $1.1) })
         estimateTasks[.video] = Task {
+            await previous?.value
             do {
                 try await Task.sleep(for: .milliseconds(500))
                 var total = Totals()
