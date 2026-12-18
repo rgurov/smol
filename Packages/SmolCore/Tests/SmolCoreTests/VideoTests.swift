@@ -210,6 +210,16 @@ struct Played {
         #expect(Date().timeIntervalSince(start) < 3)  // a full sample takes longer; loose for slow CI runners
     }
 
+    /// At 2 fps every 0.25 s window holds one keyframe and nothing else, so the samples say nothing about the rest.
+    @Test func keyframeOnlySamplesFallBackToTheQuickEstimate() async throws {
+        let folder = TempFolder()
+        let input = folder.file("slow.mov")
+        try await makeClip(at: input, seconds: 12, fps: 2, audio: false)
+        let source = try await probeVideo(input)
+        let p = plan(source, VideoOptions(preset: .balanced))
+        #expect(try await sampledEstimate(source, p) == quickEstimate(source, p))
+    }
+
     @Test func bitratePlansEstimateWithoutEncoding() async throws {
         let source = video(1920, 1080)
         let p = plan(source, VideoOptions(preset: .tiny))

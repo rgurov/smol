@@ -89,6 +89,8 @@ public func sampledEstimate(_ source: VideoSource, _ plan: VideoPlan) async thro
         func mean(_ sizes: [Int]) -> Double { sizes.isEmpty ? 0 : Double(sizes.reduce(0, +)) / Double(sizes.count) }
         let frames = (source.duration * source.frameRate).rounded()
         let keyframeCount = (source.duration / 4).rounded(.up)
+        // Windows of keyframes only (a very low frame rate) say nothing about the frames between them.
+        if others.isEmpty && frames > keyframeCount { return quick }
         let video = mean(keyframes) * keyframeCount + mean(others) * max(0, frames - keyframeCount)
         let audio = Double(source.audioBitrate) * source.duration / 8
         return Estimate(bytes: Int64((video + audio) * 1.001), seconds: quick.seconds)  // 0.1% container overhead
