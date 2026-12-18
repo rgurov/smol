@@ -43,7 +43,8 @@ func failingAs<T>(_ source: URL, _ body: () async throws -> T) async throws -> T
 func writeThenMove(to destination: URL, _ write: (URL) async throws -> Void) async throws {
     let folder = destination.deletingLastPathComponent()
     guard FileManager.default.isWritableFile(atPath: folder.path) else { throw SmolError.destinationNotWritable(folder: folder.lastPathComponent) }
-    let temp = folder.appendingPathComponent(".\(destination.deletingPathExtension().lastPathComponent)-\(UUID().uuidString).\(destination.pathExtension)")
+    // A fixed-length name: one built from a long source name can pass the 255-byte file name limit.
+    let temp = folder.appendingPathComponent(".smol-\(UUID().uuidString).\(destination.pathExtension)")
     do {
         try await write(temp)
         // A cancel that lands during the last write step must not leave an output behind.

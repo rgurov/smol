@@ -165,6 +165,17 @@ import Testing
         #expect(folder.contents.isEmpty)
     }
 
+    @Test func longNameStillWrites() async throws {
+        let folder = TempFolder()
+        let stem = String(repeating: "é", count: 120)  // 240 bytes of UTF-8; with " (smol).jpg" the output name is 251
+        let input = folder.file("\(stem).jpg")
+        writeImage(makeImage(width: 200, height: 100), to: input)
+        guard case .photo(let source) = try await probe(input) else { Issue.record("not a photo"); return }
+        let output = outputURL(for: input, fileExtension: "jpg")
+        _ = try await compressPhoto(source, plan(source, PhotoOptions(format: .jpeg)), to: output)
+        #expect(Set(folder.contents) == [input.lastPathComponent, output.lastPathComponent])
+    }
+
     @Test func missingFolderIsNotWritable() async throws {
         let folder = TempFolder()
         let input = folder.file("photo.jpg")
