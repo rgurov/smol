@@ -56,14 +56,15 @@ jobs:
           security unlock-keychain -p "$keychain_password" "$keychain"
 
           cert="$RUNNER_TEMP/developer-id.p12"
+          trap 'rm -f "$cert"' EXIT
           printf '%s' "$DEVELOPER_ID_CERT_P12_BASE64" | base64 --decode > "$cert"
           security import "$cert" -k "$keychain" -P "$DEVELOPER_ID_CERT_PASSWORD" -T /usr/bin/codesign
-          rm "$cert"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" > /dev/null
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | xargs)
 
+          # awk reads every line and exits 0 on no match, so pipefail can't skip the error below.
           identity="$(security find-identity -v -p codesigning "$keychain" \
-            | grep "Developer ID Application: .*($APPLE_TEAM_ID)" | head -1 | awk '{print $2}')"
+            | awk -v team="($APPLE_TEAM_ID)" '/Developer ID Application:/ && index($0, team) && !found { print $2; found = 1 }')"
           if [ -z "$identity" ]; then
             echo "::error::No Developer ID Application identity for team $APPLE_TEAM_ID in the certificate."
             exit 1
@@ -104,6 +105,7 @@ jobs:
         run: |
           app=build/Build/Products/Release/Smol.app
           key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
           printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$key"
           upload="$RUNNER_TEMP/notarize.zip"
           ditto -c -k --keepParent "$app" "$upload"
@@ -118,7 +120,6 @@ jobs:
               --key "$key" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID"
             exit 1
           fi
-          rm "$key"
 
           xcrun stapler staple "$app"
           spctl -a -vv -t exec "$app"
