@@ -12,14 +12,15 @@ final class ActionRequestHandler: NSObject, NSExtensionRequestHandling {
         Task {
             var urls: [URL] = []
             for provider in providers {
-                let url: URL? = await withCheckedContinuation { continuation in
-                    // shortcut: loadItem is deprecated in the macOS 27 SDK but is the path the prototype proved, switch to loadObject after a Finder check.
-                    provider.loadItem(forTypeIdentifier: "public.file-url") { item, _ in
-                        let data = item as? Data
-                        continuation.resume(returning: item as? URL ?? data.flatMap { URL(dataRepresentation: $0, relativeTo: nil) })
+                // Finder doesn't always register public.file-url, so also try the file's own type, which yields its URL.
+                let types = ["public.file-url"] + provider.registeredTypeIdentifiers
+                log.notice("attachment types: \(provider.registeredTypeIdentifiers, privacy: .public)")
+                for type in types where provider.hasItemConformingToTypeIdentifier(type) {
+                    if let url = await fileURL(from: provider, type: type) {
+                        urls.append(url)
+                        break
                     }
                 }
-                if let url { urls.append(url) }
             }
             log.notice("loaded \(urls.count, privacy: .public) of \(providers.count, privacy: .public) attachments")
             guard !urls.isEmpty else {
@@ -35,6 +36,22 @@ final class ActionRequestHandler: NSObject, NSExtensionRequestHandling {
                 log.error("handoff failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
                 context.cancelRequest(withError: error)
             }
+        }
+    }
+}
+
+private func fileURL(from provider: NSItemProvider, type: String) async -> URL? {
+    nonisolated(unsafe) let provider = provider
+    return await withCheckedContinuation { continuation in
+        // shortcut: loadItem is deprecated in the macOS 27 SDK but is what hands Finder's file URLs to action extensions.
+        provider.loadItem(forTypeIdentifier: type) { item, _ in
+            let url: URL? = switch item {
+            case let url as URL: url
+            case let data as Data: URL(dataRepresentation: data, relativeTo: nil)
+            case let path as String: URL(fileURLWithPath: path)
+            default: nil
+            }
+            continuation.resume(returning: url?.isFileURL == true ? url : nil)
         }
     }
 }
