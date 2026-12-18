@@ -46,6 +46,9 @@ public func plan(_ source: VideoSource, _ options: VideoOptions) -> VideoPlan {
     switch options.preset {
     case .tiny:
         result.rate = .bitrate(tinyVideoBitrate)
+    case .fitUnder(let bytes) where source.fileSize <= bytes:
+        // Already under the limit: a bitrate aimed at the limit would grow the file up to it.
+        result.rate = .quality(videoDefaults(for: .balanced).quality)
     case .fitUnder(let bytes):
         let bps = fitUnderBitrate(bytes: bytes, duration: source.duration, audioBitrate: source.audioBitrate)
         let minBitsPerPixel = codec == .h264 ? 0.05 : 0.02
