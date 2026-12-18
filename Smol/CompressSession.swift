@@ -213,28 +213,34 @@ final class CompressSession {
 
     // MARK: Loading
 
-    func start() async {
-        for index in items.indices {
-            do {
-                items[index].source = try await probe(items[index].url)
-            } catch {
-                items[index].state = .failed(error.message)
+    /// Probes the files in `work`, so closing the window or quitting stops it like an encode.
+    func start() {
+        work = Task {
+            for index in items.indices {
+                if Task.isCancelled { return }
+                do throws(SmolError) {
+                    items[index].source = try await probe(items[index].url)
+                } catch {
+                    items[index].state = .failed(error.message)
+                }
             }
+            // A closed window starts no estimates.
+            if Task.isCancelled { return }
+            if !videoSources.isEmpty {
+                var settings = videos
+                settings.recall("video")
+                videos = Self.withPreset(settings)
+            }
+            if !photoSources.isEmpty {
+                var settings = photos
+                settings.recall("photo")
+                photos = Self.withPreset(settings)
+            }
+            // didSet skips the refresh when the recalled settings equal the placeholders.
+            refreshVideoEstimate()
+            refreshPhotoEstimate()
+            phase = .configuring
         }
-        if !videoSources.isEmpty {
-            var settings = videos
-            settings.recall("video")
-            videos = Self.withPreset(settings)
-        }
-        if !photoSources.isEmpty {
-            var settings = photos
-            settings.recall("photo")
-            photos = Self.withPreset(settings)
-        }
-        // didSet skips the refresh when the recalled settings equal the placeholders.
-        refreshVideoEstimate()
-        refreshPhotoEstimate()
-        phase = .configuring
     }
 
     // MARK: Configuring
@@ -422,8 +428,8 @@ final class CompressSession {
     /// Cancels and waits until every task has removed its partial and temporary files.
     func stop() async {
         cancel()
-        await waitForEstimates()
         await work?.value
+        await waitForEstimates()
     }
 
     /// Waits for the estimates in flight, the sampled video estimate included.

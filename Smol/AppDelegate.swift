@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
     /// Encodes stopped by a closed window or a quit, still removing their partial files. Quitting waits for them.
     private var stopping: [Task<Void, Never>] = []
     private var receivedFiles = false
+    private weak var welcome: NSWindow?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         UNUserNotificationCenter.current().delegate = self
@@ -36,11 +37,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
         #endif
         log.notice("did finish launching, received files: \(self.receivedFiles, privacy: .public)")
         if !receivedFiles {
-            var welcome: NSWindow?
             welcome = show("Smol", WelcomeView { [weak self] in
                 guard let urls = Self.chooseFiles() else { return }
                 self?.openCompressWindow(urls)
-                welcome?.close()
             })
         }
     }
@@ -60,8 +59,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
         return .terminateLater
     }
 
+    /// Probing, estimating and encoding all leave files or tasks behind, so every session is stopped and waited for.
     private func stop(_ session: CompressSession) {
-        guard session.phase == .compressing else { return session.cancel() }
         stopping.append(Task { await session.stop() })
     }
 
@@ -83,11 +82,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
 
     private func openCompressWindow(_ urls: [URL]) {
         let session = CompressSession(urls: urls)
-        var window: NSWindow?
-        window = show("Smol", CompressView(session: session) { window?.close() })
+        // Weak, because the window holds this view: a strong capture would keep every closed window alive.
+        let window = show("Smol", CompressView(session: session) { [weak session] in session?.window?.close() })
         session.window = window
-        sessions[window!] = session
-        Task { await session.start() }
+        sessions[window] = session
+        session.start()
+        // Files that arrive while the welcome window is open replace it, so quitting after the last window still works.
+        // Closed only now, so the app never has zero windows and quits.
+        welcome?.close()
     }
 
     private static func chooseFiles() -> [URL]? {
