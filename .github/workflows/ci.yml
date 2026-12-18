@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    # macos-26 ships Xcode 26 as its default.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test SmolCore
+        working-directory: Packages/SmolCore
+        run: swift test
+      - name: Build Smol
+        run: >
+          xcodebuild build
+          -project Smol.xcodeproj
+          -scheme Smol
+          -configuration Debug
+          -destination 'generic/platform=macOS'
+          CODE_SIGNING_ALLOWED=NO
