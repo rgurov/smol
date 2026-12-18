@@ -110,9 +110,9 @@ enum Snapshots {
     private static var mixedAdvanced: CompressSession {
         var videos = videoSettings
         videos.choice = .fitUnder
-        videos.quality = 0.4
         var photos = photoSettings
         photos.format = .jpeg
+        photos.quality = 0.4
         return CompressSession(
             items: [
                 item(video("Interview.mov", 1_240, 1920, 1080, 754)),
@@ -141,7 +141,8 @@ enum Snapshots {
         CompressSession(
             items: [
                 item(video("Interview.mov", 1_240, 1920, 1080, 754), .done(output: URL(fileURLWithPath: "/tmp/Interview (smol).mp4"), before: 1_240_000_000, after: 268_000_000)),
-                item(video("Drone.mp4", 380, 3840, 2160, 41), .failed("Compression failed: the video track could not be decoded.")),
+                item(video("Drone.mp4", 380, 3840, 2160, 41), .failed(SmolError.unreadable(fileName: "Drone.mp4").message)),
+                item(video("Screen recording.mov", 4, 2560, 1600, 12), .done(output: URL(fileURLWithPath: "/tmp/Screen recording (smol).mp4"), before: 3_940_000, after: 4_940_000)),
                 item(photo("IMG_2041.jpeg", 812, 4032, 3024), .done(output: URL(fileURLWithPath: "/tmp/IMG_2041 (smol).heic"), before: 812_000, after: 296_000)),
                 item(photo("IMG_2042.jpeg", 790, 4032, 3024), .skipped),
             ],
@@ -158,7 +159,7 @@ enum Snapshots {
 
     private static var unsupported: CompressSession {
         CompressSession(
-            items: [Item(url: URL(fileURLWithPath: "/Users/me/Documents/Quarterly report.pdf"), state: .failed(SmolError.unsupportedFormat(fileName: "Quarterly report.pdf").userMessage))],
+            items: [Item(url: URL(fileURLWithPath: "/Users/me/Documents/Quarterly report.pdf"), state: .failed(SmolError.unsupportedFormat(fileName: "Quarterly report.pdf").message))],
             phase: .configuring
         )
     }

@@ -53,7 +53,7 @@ struct CompressView: View {
 
     private var videoSection: some View {
         MediaSection(
-            title: session.videoSources.count == 1 ? "Video" : "Videos",
+            title: "Videos",
             settings: $session.videos,
             expanded: expandedBinding(.video),
             choosePreset: { session.choosePreset($0, for: .video) },
@@ -67,7 +67,7 @@ struct CompressView: View {
 
     private var photoSection: some View {
         MediaSection(
-            title: session.photoSources.count == 1 ? "Photo" : "Photos",
+            title: "Photos",
             settings: $session.photos,
             expanded: expandedBinding(.photo),
             choosePreset: { session.choosePreset($0, for: .photo) },
@@ -130,7 +130,8 @@ struct CompressView: View {
 
     private var footer: some View {
         HStack {
-            if session.phase == .configuring, session.items.count > 1, !session.videoSources.isEmpty, !session.photoSources.isEmpty {
+            // Outside the Form, so a long Form scrolls without hiding the total.
+            if session.phase == .configuring, !session.videoSources.isEmpty, !session.photoSources.isEmpty {
                 EstimateText(input: session.videoInput + session.photoInput, estimate: session.totalEstimate, prefix: "Total ")
             }
             Spacer()
@@ -152,6 +153,7 @@ struct CompressView: View {
             }
         }
         .padding([.horizontal, .bottom], 20)
+        .padding(.top, 8)
     }
 }
 
@@ -202,14 +204,17 @@ private struct MediaSection<Format: Labeled, Limit: Labeled>: View {
             }
             DisclosureGroup("Advanced", isExpanded: $expanded) {
                 VStack(spacing: 12) {
-                    Slider(value: Binding(get: { settings.quality ?? settings.presetQuality }, set: { settings.quality = $0 }), in: 0...1) {
-                        Text("Quality")
-                    } minimumValueLabel: {
-                        Text("Smaller")
-                    } maximumValueLabel: {
-                        Text("Better")
+                    // Fit under picks the quality itself; a quality of the user's own would drop the size target.
+                    if settings.choice != .fitUnder {
+                        Slider(value: Binding(get: { settings.quality ?? settings.presetQuality }, set: { settings.quality = $0 }), in: 0...1) {
+                            Text("Quality")
+                        } minimumValueLabel: {
+                            Text("Smaller")
+                        } maximumValueLabel: {
+                            Text("Better")
+                        }
+                        .disabled(!qualityApplies)
                     }
-                    .disabled(!qualityApplies)
                     Picker(limitTitle, selection: Binding(get: { settings.limit ?? settings.presetLimit }, set: { settings.limit = $0 })) {
                         ForEach(Array(Limit.allCases), id: \.self) { Text($0.label).tag($0) }
                     }
@@ -425,7 +430,7 @@ extension Item {
         switch state {
         case .pending: "Waiting"
         case .running(let progress): if case .photo = source { "Compressing…" } else { progress.formatted(.percent.precision(.fractionLength(0))) }
-        case .done(_, let before, let after): Format.change(before, after)
+        case .done(_, let before, let after): Format.change(before, after) + (after >= before ? " · not smaller" : "")
         case .failed: "Failed"
         case .skipped: "Skipped, not smaller"
         case .cancelled: "Cancelled"

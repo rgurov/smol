@@ -71,6 +71,14 @@ let presets: [Preset] = [.bestQuality, .balanced, .small, .tiny, .fitUnder(bytes
         #expect(fit.fitUnderBytes == nil)
     }
 
+    @Test func fitUnderNeverAimsAboveTheSourceBitrate() {
+        var src = video(1920, 1080)
+        src.videoBitrate = 500_000
+        let p = plan(src, VideoOptions(preset: .fitUnder(bytes: 25_000_000)))
+        #expect(p.rate == .bitrate(500_000))
+        #expect(p.fitUnderBytes == 25_000_000)
+    }
+
     @Test func fitUnderBitrateLeavesRoomForAudioAndMargin() {
         // 25 MB over 60 s with 128 kbps audio: 25e6 * 8 * 0.90 / 60 - 128k.
         #expect(fitUnderBitrate(bytes: 25_000_000, duration: 60, audioBitrate: 128_000) == 2_872_000)

@@ -206,7 +206,7 @@ final class CompressSession {
             do {
                 items[index].source = try await probe(items[index].url)
             } catch {
-                items[index].state = .failed(error.userMessage)
+                items[index].state = .failed(error.message)
             }
         }
         if !videoSources.isEmpty {
@@ -259,7 +259,8 @@ final class CompressSession {
     private func refreshVideoEstimate() {
         estimateTasks[.video]?.cancel()
         let sources = videoSources
-        guard !sources.isEmpty, videos.isValid else { return }
+        guard !sources.isEmpty else { return }
+        guard videos.isValid else { return videoEstimate = .unavailable }
         let options = videos.options
         let jobs = sources.map { ($0, plan($0, options)) }
         videoEstimate = .ready(jobs.reduce(Totals()) { $0 + quickEstimate($1.0, $1.1) })
@@ -279,7 +280,8 @@ final class CompressSession {
     private func refreshPhotoEstimate() {
         estimateTasks[.photo]?.cancel()
         let sources = photoSources
-        guard !sources.isEmpty, photos.isValid else { return }
+        guard !sources.isEmpty else { return }
+        guard photos.isValid else { return photoEstimate = .unavailable }
         let options = photos.options
         photoEstimate = .estimating
         estimateTasks[.photo] = Task {
@@ -296,10 +298,15 @@ final class CompressSession {
 
     // MARK: Compressing
 
+    /// Source folders Smol can't write the compressed files into.
+    var unwritableFolders: Set<URL> {
+        Set(items.compactMap { $0.source == nil ? nil : $0.url.deletingLastPathComponent() })
+            .filter { !FileManager.default.isWritableFile(atPath: $0.path) }
+    }
+
     func compress() {
         guard canCompress else { return }
-        let unwritable = Set(items.compactMap { $0.source == nil ? nil : $0.url.deletingLastPathComponent() })
-            .filter { !FileManager.default.isWritableFile(atPath: $0.path) }
+        let unwritable = unwritableFolders
         guard !unwritable.isEmpty else { return begin(saving: [:]) }
 
         let panel = NSOpenPanel()
@@ -370,8 +377,10 @@ final class CompressSession {
                 }
                 return .done(output: output, before: before, after: after)
             }
+        } catch is CancellationError {
+            return .cancelled
         } catch {
-            return Task.isCancelled ? .cancelled : .failed(error.userMessage)
+            return Task.isCancelled ? .cancelled : .failed((error as? SmolError)?.message ?? error.localizedDescription)
         }
     }
 
@@ -400,6 +409,18 @@ final class CompressSession {
         work?.cancel()
     }
 
+    /// Cancels and waits until every task has removed its partial and temporary files.
+    func stop() async {
+        cancel()
+        await waitForEstimates()
+        await work?.value
+    }
+
+    /// Waits for the estimates in flight, the sampled video estimate included.
+    func waitForEstimates() async {
+        for task in Array(estimateTasks.values) { await task.value }
+    }
+
     func showInFinder() {
         NSWorkspace.shared.activateFileViewerSelecting(outputs)
     }
@@ -415,27 +436,11 @@ final class CompressSession {
     }
 
     private func notifyIfInBackground() {
-        guard window?.isKeyWindow != true, !outputs.isEmpty else { return }
+        guard window?.isKeyWindow != true, !outputs.isEmpty, !Task.isCancelled else { return }
         let content = UNMutableNotificationContent()
         content.title = outputs.count == 1 ? "\(outputs[0].lastPathComponent) is ready" : "\(outputs.count) files are ready"
         content.body = "\(result.before.formatted(.byteCount(style: .file))) → \(result.after.formatted(.byteCount(style: .file)))"
         content.sound = .default
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
-    }
-}
-
-extension Error {
-    /// The text the window shows for a failure.
-    // shortcut: SmolError's doc names a `message` the contract does not declare yet; switch to it once SmolCore ships one.
-    var userMessage: String {
-        switch self as? SmolError {
-        case .unsupportedFormat: "Smol can't read this kind of file. Choose a video or a photo."
-        case .unreadable: "This file can't be read. It may be damaged or still downloading."
-        case .animatedImage: "Animated images aren't supported yet."
-        case .multiPageImage: "Images with several pages aren't supported yet."
-        case .destinationNotWritable(let folder): "Smol can't save to \(folder). Choose another folder."
-        case .encodingFailed(_, let reason): "Compression failed: \(reason)"
-        case nil: localizedDescription
-        }
     }
 }

@@ -47,7 +47,9 @@ public func plan(_ source: VideoSource, _ options: VideoOptions) -> VideoPlan {
     case .tiny:
         result.rate = .bitrate(tinyVideoBitrate)
     case .fitUnder(let bytes):
-        let bps = fitUnderBitrate(bytes: bytes, duration: source.duration, audioBitrate: source.audioBitrate)
+        // Never above the source's own bitrate, or a file already under the limit grows up to it.
+        let bps = min(fitUnderBitrate(bytes: bytes, duration: source.duration, audioBitrate: source.audioBitrate),
+                      source.videoBitrate > 0 ? source.videoBitrate : .max)
         let minBitsPerPixel = codec == .h264 ? 0.05 : 0.02
         let candidates = [result.outputSize] + fitUnderSteps.map { fit(source.pixelSize, shortSide: limit == 0 ? $0 : min(limit, $0)) }
         result.outputSize = candidates.first { Double(bps) / (Double($0.width * $0.height) * source.frameRate) >= minBitsPerPixel } ?? candidates.last!
