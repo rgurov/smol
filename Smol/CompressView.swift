@@ -175,7 +175,7 @@ private struct MediaSection<Format: Labeled, Limit: Labeled>: View {
 
     var body: some View {
         Section {
-            Picker("Preset", selection: Binding(get: { settings.choice }, set: choosePreset)) {
+            Picker("Preset", selection: Binding(get: { settings.choice }, set: { choosePreset($0) })) {
                 ForEach(PresetChoice.allCases, id: \.self) { Text($0.label).tag($0) }
             }
             if settings.choice == .fitUnder {
