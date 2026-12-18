@@ -96,6 +96,17 @@ struct Played {
         #expect(played.audioTracks == 0)
     }
 
+    @Test func clipUnderOneFrameASecondCompresses() async throws {
+        let folder = TempFolder()
+        let input = folder.file("slow.mov")
+        try await makeClip(at: input, seconds: 10, fps: 0.4, audio: false)
+        let source = try await probeVideo(input)
+        #expect(source.frameRate < 0.5)
+        let output = folder.file("out.mp4")
+        try await compressVideo(source, plan(source, VideoOptions()), to: output) { _ in }
+        #expect(try await Played(output).displayed == CGSize(width: 320, height: 240))
+    }
+
     @Test func cancelRemovesThePartialFile() async throws {
         let folder = TempFolder()
         let input = folder.file("long.mov")

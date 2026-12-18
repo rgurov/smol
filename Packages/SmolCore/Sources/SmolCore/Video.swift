@@ -115,7 +115,7 @@ private func frameSizes(_ url: URL) async throws -> [(bytes: Int, isKeyframe: Bo
 
 private func videoSettings(_ plan: VideoPlan, width: Int, height: Int, scaled: Bool, frameRate: Double, tenBit: Bool) -> [String: Any] {
     // A 4 s keyframe interval instead of VideoToolbox's ~28 frames saves 25-77% of the bytes.
-    var compression: [String: Any] = [AVVideoMaxKeyFrameIntervalDurationKey: 4.0, AVVideoExpectedSourceFrameRateKey: Int(frameRate.rounded())]
+    var compression: [String: Any] = [AVVideoMaxKeyFrameIntervalDurationKey: 4.0, AVVideoExpectedSourceFrameRateKey: max(1, Int(frameRate.rounded()))]
     switch plan.rate {
     case .quality(let quality):
         compression[AVVideoQualityKey] = quality
@@ -179,10 +179,12 @@ func encodeVideo(_ source: VideoSource, _ plan: VideoPlan, range: CMTimeRange? =
         // MP4 can't carry everything a MOV can (LPCM, for one): anything but AAC is re-encoded to AAC there.
         if plan.container == .mp4 && description?.mFormatID != kAudioFormatMPEG4AAC || !writer.canAdd(input) {
             // shortcut: keeps the source rate and up to 2 channels; 5.1 sources and rates AAC rejects fail here.
+            // A format that doesn't say (rate or channels 0) gets 48 kHz stereo; the writer input throws on 0.
+            let rate = description?.mSampleRate ?? 0, channels = Int(description?.mChannelsPerFrame ?? 0)
             output = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM])
             input = AVAssetWriterInput(mediaType: .audio, outputSettings: [
-                AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: description?.mSampleRate ?? 48_000,
-                AVNumberOfChannelsKey: min(2, Int(description?.mChannelsPerFrame ?? 2)), AVEncoderBitRateKey: 128_000])
+                AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: rate > 0 && rate.isFinite ? rate : 48_000,
+                AVNumberOfChannelsKey: channels > 0 ? min(2, channels) : 2, AVEncoderBitRateKey: 128_000])
         }
         pairs.append((output, input))
     }
