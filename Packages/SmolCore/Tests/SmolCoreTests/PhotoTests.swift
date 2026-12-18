@@ -152,6 +152,19 @@ import Testing
         #expect(Set(folder.contents) == ["photo.jpg", "taken.jpg"])
     }
 
+    @Test func cancelDuringTheLastWriteLeavesNothing() async throws {
+        let folder = TempFolder()
+        let output = folder.file("out.jpg")
+        let task = Task {
+            try await writeThenMove(to: output) { temp in
+                try Data("done".utf8).write(to: temp)
+                withUnsafeCurrentTask { $0?.cancel() }  // as if Cancel arrived during finishWriting
+            }
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(folder.contents.isEmpty)
+    }
+
     @Test func missingFolderIsNotWritable() async throws {
         let folder = TempFolder()
         let input = folder.file("photo.jpg")

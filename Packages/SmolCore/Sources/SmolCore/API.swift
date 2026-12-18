@@ -46,6 +46,8 @@ func writeThenMove(to destination: URL, _ write: (URL) async throws -> Void) asy
     let temp = folder.appendingPathComponent(".\(destination.deletingPathExtension().lastPathComponent)-\(UUID().uuidString).\(destination.pathExtension)")
     do {
         try await write(temp)
+        // A cancel that lands during the last write step must not leave an output behind.
+        try Task.checkCancellation()
         try FileManager.default.moveItem(at: temp, to: destination)
     } catch CocoaError.fileWriteFileExists {
         try? FileManager.default.removeItem(at: temp)
