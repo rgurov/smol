@@ -1,29 +1,54 @@
-import Foundation
-
-// The public surface the app calls. Bodies are stubs until SmolCore is implemented; every signature
-// here is the contract between SmolCore and the app.
+import AVFoundation
+import ImageIO
+import UniformTypeIdentifiers
 
 /// Reads a file at the trust boundary and returns what it is, or a readable error.
+/// A type Smol has no reader for is `.unsupportedFormat`; a file of a readable type that fails to open is `.unreadable`.
 public func probe(_ url: URL) async throws(SmolError) -> MediaSource {
-    fatalError("Not implemented")
+    let name = url.lastPathComponent
+    guard let values = try? url.resourceValues(forKeys: [.contentTypeKey, .fileSizeKey, .isReadableKey]), values.isReadable == true else {
+        throw .unreadable(fileName: name)
+    }
+    let type = values.contentType ?? .data
+    let size = Int64(values.fileSize ?? 0)
+    if type.conforms(to: .image) {
+        let readable = (CGImageSourceCopyTypeIdentifiers() as? [String] ?? []).compactMap { UTType($0) }
+        guard readable.contains(where: type.conforms) else { throw .unsupportedFormat(fileName: name) }
+        return .photo(try probePhoto(url, fileSize: size))
+    }
+    if type.conforms(to: .audiovisualContent) {
+        guard AVURLAsset.audiovisualTypes().compactMap({ UTType($0.rawValue) }).contains(where: type.conforms) else {
+            throw .unsupportedFormat(fileName: name)
+        }
+        return .video(try await probeVideo(url, fileSize: size))
+    }
+    throw .unsupportedFormat(fileName: name)
 }
 
-/// Encodes short windows of the source in the background and extrapolates. Cancellable.
-public func sampledEstimate(_ source: VideoSource, _ plan: VideoPlan) async throws -> Estimate {
-    fatalError("Not implemented")
+/// Runs `body` and maps any failure other than cancellation to a `SmolError` naming `source`.
+func failingAs<T>(_ source: URL, _ body: () async throws -> T) async throws -> T {
+    do {
+        return try await body()
+    } catch let error as SmolError {
+        throw error
+    } catch is CancellationError {
+        throw CancellationError()
+    } catch {
+        throw SmolError.encodingFailed(fileName: source.lastPathComponent, reason: error.localizedDescription)
+    }
 }
 
-/// Encodes in memory (sampling up to 10 photos for large batches) and returns the real total.
-public func estimate(_ sources: [PhotoSource], _ options: PhotoOptions) async throws -> Estimate {
-    fatalError("Not implemented")
-}
-
-/// Encodes one video to `destination`. Reports progress 0...1. On cancel or failure removes the partial file.
-public func compressVideo(_ source: VideoSource, _ plan: VideoPlan, to destination: URL, progress: @Sendable @escaping (Double) -> Void) async throws {
-    fatalError("Not implemented")
-}
-
-/// Encodes one photo to `destination`, keeping metadata and dates. Returns the bytes written.
-public func compressPhoto(_ source: PhotoSource, _ plan: PhotoPlan, to destination: URL) async throws -> Int64 {
-    fatalError("Not implemented")
+/// Writes through a hidden temp file beside `destination`, then moves it into place, so a crash never leaves a
+/// half file under the final name. Never overwrites, and removes the temp file when anything fails.
+func writeThenMove(to destination: URL, _ write: (URL) async throws -> Void) async throws {
+    let folder = destination.deletingLastPathComponent()
+    guard FileManager.default.isWritableFile(atPath: folder.path) else { throw SmolError.destinationNotWritable(folder: folder.lastPathComponent) }
+    let temp = folder.appendingPathComponent(".\(destination.deletingPathExtension().lastPathComponent)-\(UUID().uuidString).\(destination.pathExtension)")
+    do {
+        try await write(temp)
+        try FileManager.default.moveItem(at: temp, to: destination)
+    } catch {
+        try? FileManager.default.removeItem(at: temp)
+        throw error
+    }
 }
