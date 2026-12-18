@@ -5,3 +5,6 @@ build/
 .swiftpm/
 xcuserdata/
 *.xcuserstate
+design/icon/AppIcon.appiconset/
+design/icon/preview.png
+design/icon/tools/tmp/
