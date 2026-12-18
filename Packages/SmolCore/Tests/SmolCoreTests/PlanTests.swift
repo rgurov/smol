@@ -126,6 +126,15 @@ let presets: [Preset] = [.bestQuality, .balanced, .small, .tiny, .fitUnder(bytes
         #expect(try #require(fitUnderRetry(hevc, source: src, actualBytes: 30_000_000)).outputSize == hevc.outputSize)
     }
 
+    @Test func fitUnderRetryStopsAtTheFloorBitrate() throws {
+        let src = video(1920, 1080, duration: 60)
+        var first = plan(src, VideoOptions(preset: .fitUnder(bytes: 1_000_000), format: .mp4HEVC))
+        first.rate = .bitrate(100_000)
+        #expect(try #require(fitUnderRetry(first, source: src, actualBytes: 10_000_000)).rate == .bitrate(64_000))
+        first.rate = .bitrate(64_000)
+        #expect(fitUnderRetry(first, source: src, actualBytes: 10_000_000) == nil)
+    }
+
     @Test func defaultsPickTheirFormat() {
         #expect(videoDefaults(for: .bestQuality).format == .mp4HEVC)
         #expect(videoDefaults(for: .balanced).format == .mp4HEVC)

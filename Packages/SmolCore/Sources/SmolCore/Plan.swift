@@ -74,15 +74,17 @@ func fitUnderBitrate(bytes: Int64, duration: Double, audioBitrate: Int) -> Int {
 }
 
 /// The single Fit under retry: scale the bitrate by how far the first pass overshot; H.264 also drops one size
-/// because it ignores data-rate caps. `nil` when the file fits or the plan has no target.
+/// because it ignores data-rate caps. The bitrate never drops below 64 kbps. `nil` when the file fits, the plan
+/// has no target, or the retry would change nothing.
 func fitUnderRetry(_ plan: VideoPlan, source: VideoSource, actualBytes: Int64) -> VideoPlan? {
     guard let target = plan.fitUnderBytes, actualBytes > target, case .bitrate(let bps) = plan.rate else { return nil }
     var retry = plan
-    retry.rate = .bitrate(Int(Double(bps) * Double(target) / Double(actualBytes) * 0.95))
+    retry.rate = .bitrate(max(64_000, Int(Double(bps) * Double(target) / Double(actualBytes) * 0.95)))
     if plan.codec == .h264, let step = fitUnderSteps.first(where: { $0 < min(plan.outputSize.width, plan.outputSize.height) }) {
         retry.outputSize = fit(source.pixelSize, shortSide: step)
     }
     retry.fitUnderBytes = nil
+    guard retry.rate != plan.rate || retry.outputSize != plan.outputSize else { return nil }
     return retry
 }
 
