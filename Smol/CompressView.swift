@@ -179,6 +179,7 @@ private struct MediaSection<Format: Labeled, Limit: Labeled>: View {
                     HStack(spacing: 6) {
                         TextField("Size limit", value: $settings.fitUnder, format: .number)
                             .labelsHidden()
+                            .textFieldStyle(.roundedBorder)
                             .multilineTextAlignment(.trailing)
                             .monospacedDigit()
                             .frame(width: 64)
@@ -198,17 +199,21 @@ private struct MediaSection<Format: Labeled, Limit: Labeled>: View {
                 ForEach(Array(Format.allCases), id: \.self) { Text($0.label).tag($0) }
             }
             DisclosureGroup("Advanced", isExpanded: $expanded) {
-                Slider(value: Binding(get: { settings.quality ?? settings.presetQuality }, set: { settings.quality = $0 }), in: 0...1) {
-                    Text("Quality")
-                } minimumValueLabel: {
-                    Text("Smaller")
-                } maximumValueLabel: {
-                    Text("Better")
+                VStack(spacing: 12) {
+                    Slider(value: Binding(get: { settings.quality ?? settings.presetQuality }, set: { settings.quality = $0 }), in: 0...1) {
+                        Text("Quality")
+                    } minimumValueLabel: {
+                        Text("Smaller")
+                    } maximumValueLabel: {
+                        Text("Better")
+                    }
+                    .disabled(!qualityApplies)
+                    Picker(limitTitle, selection: Binding(get: { settings.limit ?? settings.presetLimit }, set: { settings.limit = $0 })) {
+                        ForEach(Array(Limit.allCases), id: \.self) { Text($0.label).tag($0) }
+                    }
                 }
-                .disabled(!qualityApplies)
-                Picker(limitTitle, selection: Binding(get: { settings.limit ?? settings.presetLimit }, set: { settings.limit = $0 })) {
-                    ForEach(Array(Limit.allCases), id: \.self) { Text($0.label).tag($0) }
-                }
+                .padding(.top, 8)
+                .padding(.leading, 20)
             }
             LabeledContent("Estimate") {
                 EstimateText(input: input, estimate: estimate)
@@ -256,9 +261,7 @@ private struct FileRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: item.symbol)
-                .foregroundStyle(item.source == nil ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
-                .frame(width: 20)
+            ItemIcon(item: item)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).lineLimit(1).truncationMode(.middle)
                 if case .failed(let message) = item.state {
@@ -272,27 +275,41 @@ private struct FileRow: View {
     }
 }
 
+/// The media kind, or a red mark once the file failed.
+private struct ItemIcon: View {
+    let item: Item
+
+    var body: some View {
+        Image(systemName: item.symbol)
+            .foregroundStyle(item.isFailure ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+            .frame(width: 20)
+    }
+}
+
 private struct ProgressRow: View {
     let item: Item
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(item.name).lineLimit(1).truncationMode(.middle)
-                Spacer()
-                Text(item.status).foregroundStyle(.secondary).monospacedDigit()
-            }
-            switch item.state {
-            case .running(let progress):
-                if case .photo = item.source {
-                    ProgressView()
-                } else {
-                    ProgressView(value: progress)
+        HStack(spacing: 10) {
+            ItemIcon(item: item)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(item.name).lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    Text(item.status).foregroundStyle(.secondary).monospacedDigit()
                 }
-            case .pending, .cancelled:
-                ProgressView(value: 0)
-            case .done, .failed, .skipped:
-                ProgressView(value: 1)
+                switch item.state {
+                case .running(let progress):
+                    if case .photo = item.source {
+                        ProgressView()
+                    } else {
+                        ProgressView(value: progress)
+                    }
+                case .pending, .cancelled:
+                    ProgressView(value: 0)
+                case .done, .failed, .skipped:
+                    ProgressView(value: 1)
+                }
             }
         }
         .progressViewStyle(.linear)
@@ -307,9 +324,7 @@ private struct ResultRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: item.symbol)
-                .foregroundStyle(item.isFailure ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
-                .frame(width: 20)
+            ItemIcon(item: item)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).lineLimit(1).truncationMode(.middle)
                 if case .failed(let message) = item.state {
@@ -378,10 +393,11 @@ extension PhotoLongEdge: Labeled {
 
 extension Item {
     var symbol: String {
-        switch source {
+        if isFailure { return "exclamationmark.circle.fill" }
+        return switch source {
         case .video: "film"
         case .photo: "photo"
-        case nil: isFailure ? "exclamationmark.circle.fill" : "doc"
+        case nil: "doc"
         }
     }
 
