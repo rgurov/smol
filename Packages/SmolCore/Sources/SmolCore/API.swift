@@ -19,12 +19,14 @@ public func plan(_ source: PhotoSource, _ options: PhotoOptions) -> PhotoPlan {
 }
 
 /// The preset's own quality and size limit, for the Advanced controls to show before the user overrides them.
-public func defaults(for preset: Preset, format: VideoFormat) -> (quality: Double, resolution: VideoResolution) {
+/// Choosing a preset sets the format picker to `format`; the user may change it afterwards.
+public func videoDefaults(for preset: Preset) -> (format: VideoFormat, quality: Double, resolution: VideoResolution) {
     fatalError("Not implemented")
 }
 
 /// The preset's own quality and size limit, for the Advanced controls to show before the user overrides them.
-public func defaults(for preset: Preset, format: PhotoFormat) -> (quality: Double, longEdge: PhotoLongEdge) {
+/// Choosing a preset sets the format picker to `format`; the user may change it afterwards.
+public func photoDefaults(for preset: Preset) -> (format: PhotoFormat, quality: Double, longEdge: PhotoLongEdge) {
     fatalError("Not implemented")
 }
 
