@@ -20,13 +20,6 @@ struct CompressView: View {
                     files
                     if !session.videoSources.isEmpty { videoSection }
                     if !session.photoSources.isEmpty { photoSection }
-                    if !session.videoSources.isEmpty, !session.photoSources.isEmpty {
-                        Section {
-                            LabeledContent("Total") {
-                                EstimateText(input: session.videoInput + session.photoInput, estimate: session.totalEstimate)
-                            }
-                        }
-                    }
                 case .compressing:
                     progressSections
                 case .finished:
@@ -137,6 +130,10 @@ struct CompressView: View {
 
     private var footer: some View {
         HStack {
+            // Outside the Form, so a long Form scrolls without hiding the total.
+            if session.phase == .configuring, !session.videoSources.isEmpty, !session.photoSources.isEmpty {
+                EstimateText(input: session.videoInput + session.photoInput, estimate: session.totalEstimate, prefix: "Total ")
+            }
             Spacer()
             switch session.phase {
             case .loading:
@@ -156,6 +153,7 @@ struct CompressView: View {
             }
         }
         .padding([.horizontal, .bottom], 20)
+        .padding(.top, 8)
     }
 }
 
@@ -250,19 +248,20 @@ private struct MediaSection<Format: Labeled, Limit: Labeled>: View {
 private struct EstimateText: View {
     let input: Int64
     let estimate: EstimateState
+    var prefix = ""
 
     var body: some View {
         switch estimate {
         case .ready(let estimate):
-            let text = "≈ \(Format.bytes(estimate.bytes)) (\(Format.percent(input, estimate.bytes))) · ≈ \(Format.duration(estimate.seconds))"
+            let text = "\(prefix)≈ \(Format.bytes(estimate.bytes)) (\(Format.percent(input, estimate.bytes))) · ≈ \(Format.duration(estimate.seconds))"
             Text(text)
                 .monospacedDigit()
                 .accessibilityLabel("Estimated result")
                 .accessibilityValue("About \(Format.bytes(estimate.bytes)), \(Format.percent(input, estimate.bytes)), takes about \(Format.duration(estimate.seconds))")
         case .estimating:
-            Text("Estimating…").foregroundStyle(.secondary)
+            Text("\(prefix)Estimating…").foregroundStyle(.secondary)
         case .unavailable:
-            Text("No estimate").foregroundStyle(.secondary)
+            Text("\(prefix)No estimate").foregroundStyle(.secondary)
         }
     }
 }
