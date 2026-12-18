@@ -3,9 +3,10 @@ import AppKit
 import SmolCore
 
 /// Drives one real compress window from the command line, the way Finder and the Compress button do:
-/// `Smol -e2e <folder> [-preset fitUnder] [-fitUnder 10] [-videoFormat movHEVC] [-photoFormat png] [-cancelAt 0.2]`.
+/// `Smol -e2e <folder> [-preset fitUnder] [-fitUnder 10] [-videoFormat movHEVC] [-photoFormat png] [-closeAt 0.2 | -quitAt 0.2]`.
 /// Opens every file in the folder through `application(_:open:)`, waits for the sampled estimates, presses
-/// Compress, prints one line per file and quits. With `-cancelAt` it closes the window once a file passes that progress.
+/// Compress, prints one line per file and quits. `-closeAt` closes the window and `-quitAt` quits once a file
+/// passes that progress, both from the run loop the way a click or Cmd-Q arrives.
 @MainActor
 enum E2E {
     private static var session: CompressSession?
@@ -49,12 +50,15 @@ enum E2E {
             }
             session.compress()
             print("compressing")
-            let cancelAt = defaults.double(forKey: "cancelAt")
+            let (closeAt, quitAt) = (defaults.double(forKey: "closeAt"), defaults.double(forKey: "quitAt"))
+            let stopAt = max(closeAt, quitAt)
             while session.phase != .finished {
-                if cancelAt > 0, session.items.contains(where: { if case .running(let p) = $0.state { p >= cancelAt } else { false } }) {
+                if stopAt > 0, session.items.contains(where: { if case .running(let p) = $0.state { p >= stopAt } else { false } }) {
                     let partial = try? FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasPrefix(".") }
-                    print("closing the window at \(cancelAt) progress, partial files now:", partial ?? [])
-                    return window.close()
+                    print("\(closeAt > 0 ? "closing the window" : "quitting") at \(stopAt) progress, partial files now:", partial ?? [])
+                    if closeAt > 0 { window.perform(#selector(NSWindow.performClose(_:)), with: nil, afterDelay: 0) }
+                    else { NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0) }
+                    return
                 }
                 await tick()
             }

@@ -380,7 +380,7 @@ final class CompressSession {
         } catch is CancellationError {
             return .cancelled
         } catch {
-            return .failed((error as? SmolError)?.message ?? error.localizedDescription)
+            return Task.isCancelled ? .cancelled : .failed((error as? SmolError)?.message ?? error.localizedDescription)
         }
     }
 

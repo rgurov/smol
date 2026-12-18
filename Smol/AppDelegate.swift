@@ -10,9 +10,8 @@ private let log = Logger(subsystem: "io.github.rgurov.smol", category: "app")
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotificationCenterDelegate {
     private var windows: Set<NSWindow> = []
     private(set) var sessions: [NSWindow: CompressSession] = [:]
-    /// Sessions whose window closed and that are still removing their partial files. Quitting waits for them.
-    private var stopping = 0
-    private var quitWhenStopped = false
+    /// Encodes stopped by a closed window or a quit, still removing their partial files. Quitting waits for them.
+    private var stopping: [Task<Void, Never>] = []
     private var receivedFiles = false
 
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -48,23 +47,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
-    /// Quitting cancels every encode and quits again once each has removed its partial file.
-    /// Not `.terminateLater`: the main actor doesn't run while AppKit waits for that reply.
+    /// Quitting cancels every encode and exits once each has removed its partial file.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         sessions.values.forEach(stop)
         sessions.removeAll()
-        guard stopping > 0 else { return .terminateNow }
-        quitWhenStopped = true
-        return .terminateCancel
+        guard !stopping.isEmpty else { return .terminateNow }
+        let tasks = stopping
+        Task {
+            for task in tasks { await task.value }
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 
     private func stop(_ session: CompressSession) {
-        stopping += 1
-        Task {
-            await session.stop()
-            stopping -= 1
-            if stopping == 0, quitWhenStopped { NSApp.terminate(nil) }
-        }
+        guard session.phase == .compressing else { return session.cancel() }
+        stopping.append(Task { await session.stop() })
     }
 
     #if DEBUG
