@@ -102,6 +102,23 @@ public enum SmolError: Error, Hashable, Sendable {
     case multiPageImage(fileName: String)
     case destinationNotWritable(folder: String)
     case encodingFailed(fileName: String, reason: String)
+
+    public var message: String {
+        switch self {
+        case .unsupportedFormat(let name):
+            "“\(name)” isn't a format Smol can read. Smol reads videos that QuickTime can play and images that Preview can open."
+        case .unreadable(let name):
+            "Smol couldn't read “\(name)”. The file may be damaged, still downloading, or not readable by your account."
+        case .animatedImage(let name):
+            "“\(name)” is animated. Smol compresses still images only."
+        case .multiPageImage(let name):
+            "“\(name)” has several pages. Smol compresses single-page images only."
+        case .destinationNotWritable(let folder):
+            "Smol can't save files in “\(folder)”. Check that the folder exists and that you can write to it."
+        case .encodingFailed(let name, let reason):
+            "Smol couldn't compress “\(name)”. \(reason)"
+        }
+    }
 }
 
 public enum VideoCodec: Hashable, Sendable { case h264, hevc }
@@ -121,6 +138,8 @@ public struct VideoPlan: Hashable, Sendable {
     public var outputSize: PixelSize
     public var rate: VideoRate
     public var fileExtension: String
+    /// Set for the Fit under preset: the encoder re-encodes once at a lower bitrate if the file lands over it.
+    public var fitUnderBytes: Int64?
 }
 
 /// Everything the photo encoder needs, derived from a source and the user's options by a pure function.
