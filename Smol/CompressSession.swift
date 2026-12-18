@@ -323,6 +323,8 @@ final class CompressSession {
     }
 
     func compress() {
+        // Ends editing, so a Fit under value typed without Return counts.
+        window?.makeFirstResponder(nil)
         guard canCompress else { return }
         let unwritable = unwritableFolders
         guard !unwritable.isEmpty else { return begin(saving: [:]) }
