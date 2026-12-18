@@ -205,6 +205,28 @@ import Testing
         await #expect(throws: SmolError.unreadable(fileName: "missing.jpg")) { try await probe(folder.file("missing.jpg")) }
     }
 
+    @Test func videoValuesThatArentNumbersAreRejectedOrDropped() throws {
+        let url = URL(fileURLWithPath: "/tmp/odd.mov")
+        func source(duration: Double = 10, natural: CGSize = CGSize(width: 640, height: 480), transform: CGAffineTransform = .identity,
+                    frameRate: Float = 30, dataRate: Float = 1e6) throws(SmolError) -> VideoSource {
+            try videoSource(url, fileSize: 1, duration: duration, natural: natural, transform: transform, frameRate: frameRate,
+                            dataRate: dataRate, audioRate: dataRate, isTenBit: false)
+        }
+        for duration in [Double.nan, .infinity, 0, 1e300] {
+            #expect(throws: SmolError.unreadable(fileName: "odd.mov")) { try source(duration: duration) }
+        }
+        for transform in [CGAffineTransform(scaleX: .nan, y: 1), CGAffineTransform(scaleX: .infinity, y: 1), CGAffineTransform(scaleX: 1e300, y: 1)] {
+            #expect(throws: SmolError.unreadable(fileName: "odd.mov")) { try source(transform: transform) }
+        }
+        for rate in [Float.nan, .infinity, -1, 1e30] {
+            let odd = try source(frameRate: rate, dataRate: rate)
+            #expect(odd.frameRate == 30)
+            #expect(rate == 1e30 ? (1...1_000_000_000_000).contains(odd.videoBitrate) : odd.videoBitrate == 0)
+            #expect(odd.audioBitrate == odd.videoBitrate)
+        }
+        #expect(try source().pixelSize == PixelSize(width: 640, height: 480))
+    }
+
     @Test func unknownTypesAreUnsupported() async throws {
         let folder = TempFolder()
         try Data("hello".utf8).write(to: folder.file("notes.txt"))

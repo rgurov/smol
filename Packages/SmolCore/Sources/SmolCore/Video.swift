@@ -12,16 +12,27 @@ func probeVideo(_ url: URL, fileSize: Int64) async throws(SmolError) -> VideoSou
             .naturalSize, .preferredTransform, .nominalFrameRate, .estimatedDataRate, .formatDescriptions, .isDecodable)
         guard decodable else { throw SmolError.unsupportedFormat(fileName: name) }
         let audioRate = try await asset.loadTracks(withMediaType: .audio).first?.load(.estimatedDataRate) ?? 0
-        let shown = CGRect(origin: .zero, size: natural).applying(transform)
-        guard duration > 0, shown.width >= 2, shown.height >= 2 else { throw SmolError.unreadable(fileName: name) }
-        return VideoSource(url: url, fileSize: fileSize, pixelSize: PixelSize(width: Int(abs(shown.width).rounded()), height: Int(abs(shown.height).rounded())),
-                           duration: duration, frameRate: frameRate > 0 ? Double(frameRate) : 30, videoBitrate: Int(dataRate), audioBitrate: Int(audioRate),
-                           isTenBit: formats.contains(where: isTenBit))
+        return try videoSource(url, fileSize: fileSize, duration: duration, natural: natural, transform: transform, frameRate: frameRate,
+                               dataRate: dataRate, audioRate: audioRate, isTenBit: formats.contains(where: isTenBit))
     } catch let error as SmolError {
         throw error
     } catch {
         throw .unreadable(fileName: name)
     }
+}
+
+/// Checks what AVFoundation loaded from the file, which can be NaN, infinite or absurd. A duration or displayed size
+/// that isn't a real one rejects the file; a bad frame rate becomes 30 and a bad data rate 0 (unknown).
+func videoSource(_ url: URL, fileSize: Int64, duration: Double, natural: CGSize, transform: CGAffineTransform, frameRate: Float,
+                 dataRate: Float, audioRate: Float, isTenBit: Bool) throws(SmolError) -> VideoSource {
+    let shown = CGRect(origin: .zero, size: natural).applying(transform)
+    guard duration > 0, duration <= 1e6, (2...100_000).contains(shown.width), (2...100_000).contains(shown.height) else {
+        throw .unreadable(fileName: url.lastPathComponent)
+    }
+    func bitsPerSecond(_ rate: Float) -> Int { rate.isFinite && rate > 0 ? Int(min(rate, 1e12)) : 0 }
+    return VideoSource(url: url, fileSize: fileSize, pixelSize: PixelSize(width: Int(shown.width.rounded()), height: Int(shown.height.rounded())),
+                       duration: duration, frameRate: frameRate > 0 && frameRate <= 1000 ? Double(frameRate) : 30,
+                       videoBitrate: bitsPerSecond(dataRate), audioBitrate: bitsPerSecond(audioRate), isTenBit: isTenBit)
 }
 
 /// HDR transfer functions only exist at 10 bits and more, so they count even when the bit depth isn't tagged.
