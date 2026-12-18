@@ -308,7 +308,8 @@ final class CompressSession {
                 let estimate = try await estimate(sources, options)
                 try Task.checkCancellation()
                 photoEstimate = .ready(Totals() + estimate)
-            } catch where !(error is CancellationError) {
+            } catch where !(error is CancellationError) && !Task.isCancelled {
+                // A newer estimate has replaced a cancelled one, so only a current failure shows.
                 photoEstimate = .unavailable
             } catch {}
         }
