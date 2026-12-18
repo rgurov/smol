@@ -146,8 +146,10 @@ public func quickEstimate(_ source: VideoSource, _ plan: VideoPlan) -> Estimate 
                     seconds: max(1, source.duration * pixelRate / 480e6))
 }
 
-/// `clip.mov` -> `clip (smol).mp4`, then `clip (smol 2).mp4` and so on. Pure apart from `exists`.
-public func outputURL(for source: URL, fileExtension: String, in folder: URL? = nil, exists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) }) -> URL {
+/// `clip.mov` -> `clip (smol).mp4`, then `clip (smol 2).mp4` and so on. Pure apart from `exists`, which by default
+/// counts a symlink as taken even when it points nowhere, because the move into place can't replace it.
+public func outputURL(for source: URL, fileExtension: String, in folder: URL? = nil,
+                      exists: (URL) -> Bool = { (try? FileManager.default.attributesOfItem(atPath: $0.path)) != nil }) -> URL {
     let directory = folder ?? source.deletingLastPathComponent()
     let base = source.deletingPathExtension().lastPathComponent
     for n in 1... {

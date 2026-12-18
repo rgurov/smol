@@ -218,6 +218,12 @@ let presets: [Preset] = [.bestQuality, .balanced, .small, .tiny, .fitUnder(bytes
         #expect(outputURL(for: source, fileExtension: "mp4", in: folder, exists: { _ in false }).path == "/Users/me/Desktop/clip (smol).mp4")
     }
 
+    @Test func danglingSymlinkTakesTheName() throws {
+        let folder = TempFolder()
+        try FileManager.default.createSymbolicLink(atPath: folder.file("clip (smol).mp4").path, withDestinationPath: "/nonexistent/target")
+        #expect(outputURL(for: folder.file("clip.mov"), fileExtension: "mp4").lastPathComponent == "clip (smol 2).mp4")
+    }
+
     @Test func namesWithDotsAndSpaces() {
         let src = URL(fileURLWithPath: "/tmp/my trip.2025.mov")
         #expect(outputURL(for: src, fileExtension: "mp4", exists: { _ in false }).lastPathComponent == "my trip.2025 (smol).mp4")
