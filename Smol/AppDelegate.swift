@@ -20,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        log.notice("open call with \(urls.count, privacy: .public) URLs: \(urls.map(\.path), privacy: .public)")
+        log.notice("open call with \(urls.count, privacy: .public) URLs: \(urls.map(\.path))")
         receivedFiles = true
         openCompressWindow(urls)
     }
