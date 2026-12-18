@@ -27,7 +27,8 @@ struct CompressView: View {
                 }
             }
             .formStyle(.grouped)
-            .scrollDisabled(true)
+            // Long batches scroll instead of growing the window past the screen.
+            .frame(maxHeight: (NSScreen.main?.visibleFrame.height ?? 800) - 160)
             footer
         }
         .frame(width: 480)
@@ -90,10 +91,8 @@ struct CompressView: View {
     // MARK: Compressing
 
     private var progressSections: some View {
+        // Overall first, so a long batch scrolls its files, not the summary.
         Group {
-            Section {
-                ForEach(session.items.filter { $0.source != nil }) { ProgressRow(item: $0) }
-            }
             Section {
                 ProgressView(value: session.overallProgress) {
                     Text("Overall")
@@ -104,6 +103,9 @@ struct CompressView: View {
                 .accessibilityLabel("Overall progress")
                 .accessibilityValue("\(Int(session.overallProgress * 100)) percent. \(session.remaining.map { "About \(Format.duration($0)) left" } ?? "")")
             }
+            Section {
+                ForEach(session.items.filter { $0.source != nil }) { ProgressRow(item: $0) }
+            }
         }
     }
 
@@ -111,15 +113,15 @@ struct CompressView: View {
 
     private var resultSections: some View {
         Group {
-            Section {
-                ForEach(session.items) { ResultRow(item: $0) }
-            }
             if !session.outputs.isEmpty {
                 Section {
                     LabeledContent("Total") {
                         Text(Format.change(session.result.before, session.result.after)).monospacedDigit()
                     }
                 }
+            }
+            Section {
+                ForEach(session.items) { ResultRow(item: $0) }
             }
         }
     }
@@ -165,7 +167,7 @@ private struct MediaSection<Format: Labeled, Limit: Labeled>: View {
     let limitTitle: String
     let qualityApplies: Bool
     let input: Int64
-    let estimate: Totals?
+    let estimate: EstimateState
     var skipLarger: Binding<Bool>? = nil
     var help: String? = nil
 
@@ -218,7 +220,7 @@ private struct MediaSection<Format: Labeled, Limit: Labeled>: View {
             LabeledContent("Estimate") {
                 EstimateText(input: input, estimate: estimate)
             }
-            if let estimate, estimate.bytes >= input {
+            if case .ready(let estimate) = estimate, estimate.bytes >= input {
                 Label {
                     Text("Already well compressed — the result may not be smaller")
                 } icon: {
@@ -240,18 +242,21 @@ private struct MediaSection<Format: Labeled, Limit: Labeled>: View {
 
 private struct EstimateText: View {
     let input: Int64
-    let estimate: Totals?
+    let estimate: EstimateState
     var prefix = ""
 
     var body: some View {
-        if let estimate {
+        switch estimate {
+        case .ready(let estimate):
             let text = "\(prefix)≈ \(Format.bytes(estimate.bytes)) (\(Format.percent(input, estimate.bytes))) · ≈ \(Format.duration(estimate.seconds))"
             Text(text)
                 .monospacedDigit()
                 .accessibilityLabel("Estimated result")
                 .accessibilityValue("About \(Format.bytes(estimate.bytes)), \(Format.percent(input, estimate.bytes)), takes about \(Format.duration(estimate.seconds))")
-        } else {
-            Text("Estimating…").foregroundStyle(.secondary)
+        case .estimating:
+            Text("\(prefix)Estimating…").foregroundStyle(.secondary)
+        case .unavailable:
+            Text("\(prefix)No estimate").foregroundStyle(.secondary)
         }
     }
 }

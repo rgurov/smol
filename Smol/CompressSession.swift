@@ -107,6 +107,13 @@ struct Totals: Equatable {
     static func + (lhs: Totals, rhs: Estimate) -> Totals { lhs + Totals(bytes: rhs.bytes, seconds: rhs.seconds) }
 }
 
+enum EstimateState: Equatable {
+    case estimating
+    case ready(Totals)
+    /// The photo estimate failed; the files can still be compressed.
+    case unavailable
+}
+
 /// The state of one compress window, from probing the files to the result.
 @Observable @MainActor
 final class CompressSession {
@@ -116,9 +123,8 @@ final class CompressSession {
     var photos: PhotoSettings { didSet { if photos != oldValue { refreshPhotoEstimate() } } }
     var expanded: Set<MediaKind>
     var skipLargerPhotos = false
-    /// `nil` while an estimate is being computed.
-    private(set) var videoEstimate: Totals?
-    private(set) var photoEstimate: Totals?
+    private(set) var videoEstimate: EstimateState
+    private(set) var photoEstimate: EstimateState
     /// Smoothed seconds left in the whole batch, once there is enough progress to tell.
     private(set) var remaining: Double?
 
@@ -133,8 +139,8 @@ final class CompressSession {
         videos: VideoSettings = VideoSettings(format: .mp4HEVC, presetQuality: 0.5, presetLimit: .original),
         photos: PhotoSettings = PhotoSettings(format: .heic, presetQuality: 0.5, presetLimit: .original),
         expanded: Set<MediaKind> = [],
-        videoEstimate: Totals? = nil,
-        photoEstimate: Totals? = nil,
+        videoEstimate: EstimateState = .estimating,
+        photoEstimate: EstimateState = .estimating,
         remaining: Double? = nil
     ) {
         self.items = items
@@ -160,12 +166,13 @@ final class CompressSession {
             && (videoSources.isEmpty || videos.isValid) && (photoSources.isEmpty || photos.isValid)
     }
 
-    /// Both sections' estimate, once both are known.
-    var totalEstimate: Totals? {
-        let video = videoSources.isEmpty ? Totals() : videoEstimate
-        let photo = photoSources.isEmpty ? Totals() : photoEstimate
-        guard let video, let photo else { return nil }
-        return video + photo
+    /// Both sections' estimate together.
+    var totalEstimate: EstimateState {
+        switch (videoEstimate, photoEstimate) {
+        case (.ready(let video), .ready(let photo)): .ready(video + photo)
+        case (.unavailable, _), (_, .unavailable): .unavailable
+        default: .estimating
+        }
     }
 
     var outputs: [URL] { items.compactMap { if case .done(let output, _, _) = $0.state { output } else { nil } } }
@@ -212,6 +219,9 @@ final class CompressSession {
             settings.recall("photo")
             photos = Self.withPreset(settings)
         }
+        // didSet skips the refresh when the recalled settings equal the placeholders.
+        refreshVideoEstimate()
+        refreshPhotoEstimate()
         phase = .configuring
     }
 
@@ -252,15 +262,17 @@ final class CompressSession {
         guard !sources.isEmpty, videos.isValid else { return }
         let options = videos.options
         let jobs = sources.map { ($0, plan($0, options)) }
-        videoEstimate = jobs.reduce(Totals()) { $0 + quickEstimate($1.0, $1.1) }
+        videoEstimate = .ready(jobs.reduce(Totals()) { $0 + quickEstimate($1.0, $1.1) })
         estimateTasks[.video] = Task {
             do {
                 try await Task.sleep(for: .milliseconds(500))
                 var total = Totals()
                 for (source, plan) in jobs { total = total + (try await sampledEstimate(source, plan)) }
                 try Task.checkCancellation()
-                videoEstimate = total
-            } catch {}
+                videoEstimate = .ready(total)
+            } catch {
+                // The quick estimate stays when sampling fails or is cancelled.
+            }
         }
     }
 
@@ -269,13 +281,15 @@ final class CompressSession {
         let sources = photoSources
         guard !sources.isEmpty, photos.isValid else { return }
         let options = photos.options
-        photoEstimate = nil
+        photoEstimate = .estimating
         estimateTasks[.photo] = Task {
             do {
                 try await Task.sleep(for: .milliseconds(300))
                 let estimate = try await estimate(sources, options)
                 try Task.checkCancellation()
-                photoEstimate = Totals() + estimate
+                photoEstimate = .ready(Totals() + estimate)
+            } catch where !(error is CancellationError) {
+                photoEstimate = .unavailable
             } catch {}
         }
     }

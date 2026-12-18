@@ -19,12 +19,26 @@ enum Snapshots {
             ("compressing-mixed", compress(compressing)),
             ("finished-one-failed", compress(finished)),
             ("unsupported-file", compress(unsupported)),
+            ("compressing-long", compress(longBatch)),
         ]
         for (name, view) in states {
             for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
                 write(view, appearance, to: folder.appendingPathComponent("\(name)-\(suffix).png"))
             }
         }
+        checkResize()
+    }
+
+    /// Opening Advanced must grow the window, the way `AppDelegate.show` builds it.
+    private static func checkResize() {
+        let session = singleVideo
+        let window = NSWindow(contentViewController: NSHostingController(rootView: CompressView(session: session) {}))
+        RunLoop.main.run(until: .now + 0.3)
+        let before = window.frame.height
+        session.expanded = [.video]
+        RunLoop.main.run(until: .now + 0.5)
+        print("Window height \(before) -> \(window.frame.height) after opening Advanced")
+        assert(window.frame.height > before)
     }
 
     private static func write(_ view: AnyView, _ appearance: NSAppearance.Name, to url: URL) {
@@ -77,7 +91,7 @@ enum Snapshots {
         CompressSession(
             items: [item(video("Beach day with the kids, July 2026.mov", 412, 3840, 2160, 92))],
             phase: .configuring, videos: videoSettings,
-            videoEstimate: Totals(bytes: 42_000_000, seconds: 64)
+            videoEstimate: .ready(Totals(bytes: 42_000_000, seconds: 64))
         )
     }
 
@@ -89,7 +103,7 @@ enum Snapshots {
                 item(photo("IMG_2043.jpeg", 845, 3024, 4032)),
             ],
             phase: .configuring, photos: photoSettings,
-            photoEstimate: Totals(bytes: 2_610_000, seconds: 2)
+            photoEstimate: .ready(Totals(bytes: 2_610_000, seconds: 2))
         )
     }
 
@@ -106,8 +120,8 @@ enum Snapshots {
                 item(photo("Poster.png", 6_400, 3000, 4000)),
             ],
             phase: .configuring, videos: videos, photos: photos, expanded: [.video, .photo],
-            videoEstimate: Totals(bytes: 50_000_000, seconds: 210),
-            photoEstimate: Totals(bytes: 1_100_000, seconds: 1)
+            videoEstimate: .ready(Totals(bytes: 50_000_000, seconds: 210)),
+            photoEstimate: .ready(Totals(bytes: 1_100_000, seconds: 1))
         )
     }
 
@@ -132,6 +146,13 @@ enum Snapshots {
                 item(photo("IMG_2042.jpeg", 790, 4032, 3024), .skipped),
             ],
             phase: .finished
+        )
+    }
+
+    private static var longBatch: CompressSession {
+        CompressSession(
+            items: (1...25).map { item(photo("IMG_\(3000 + $0).jpeg", 800, 4032, 3024), $0 < 9 ? .done(output: URL(fileURLWithPath: "/tmp/x"), before: 800_000, after: 300_000) : $0 == 9 ? .running(progress: 0) : .pending) },
+            phase: .compressing, remaining: 40
         )
     }
 

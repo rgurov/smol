@@ -62,9 +62,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func show(_ title: String, _ view: some View) -> NSWindow {
-        // The default sizing options already fit the window to the view. `.preferredContentSize` loops
-        // on layout when a grouped Form holds a menu Picker.
-        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+        // The default sizing options already fit the window to the view. With `.preferredContentSize`,
+        // the configure and welcome Forms looped on layout until AppKit threw.
+        let controller = NSHostingController(rootView: view)
+        let window = NSWindow(contentViewController: controller)
+        // Size it before centering; the hosting controller only resizes it after the first layout.
+        window.setContentSize(controller.view.fittingSize)
         window.title = title
         window.styleMask.remove(.resizable)
         window.isReleasedWhenClosed = false
