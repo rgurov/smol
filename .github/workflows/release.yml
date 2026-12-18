@@ -133,7 +133,7 @@ jobs:
         run: |
           notes=()
           if [ "$DEVELOPER_ID" != "true" ]; then
-            notes=(--notes "**Not notarized.** This build is ad-hoc signed, so macOS blocks its first launch. See the Gatekeeper section of the [README]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#readme) to open it anyway.")
+            notes=(--notes "**Not notarized.** This build is ad-hoc signed, so macOS blocks its first launch. See the Gatekeeper section of the [README]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#if-macos-says-smol-cant-be-opened-gatekeeper) to open it anyway.")
           fi
           gh release create "$GITHUB_REF_NAME" "Smol-$VERSION.zip" --generate-notes "${notes[@]}"
 
