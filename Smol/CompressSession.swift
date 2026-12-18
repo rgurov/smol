@@ -182,6 +182,11 @@ final class CompressSession {
         }
     }
 
+    /// The photo estimate isn't smaller than the photos: the window warns and offers to skip them.
+    var photosMayNotShrink: Bool {
+        if case .ready(let estimate) = photoEstimate { estimate.bytes >= photoInput } else { false }
+    }
+
     var outputs: [URL] { items.compactMap { if case .done(let output, _, _) = $0.state { output } else { nil } } }
 
     /// Before and after bytes over the files that were compressed.
@@ -344,7 +349,8 @@ final class CompressSession {
         let queue = items.indices.filter { items[$0].source != nil }
         let videoOptions = videos.options
         let photoOptions = photos.options
-        let skipLarger = skipLargerPhotos
+        // The toggle only counts while it is on screen, which it is only next to the warning.
+        let skipLarger = skipLargerPhotos && photosMayNotShrink
         phase = .compressing
         started = .now
         work = Task {
@@ -377,11 +383,8 @@ final class CompressSession {
             case .photo(let photo):
                 let plan = plan(photo, photoOptions)
                 let output = outputURL(for: photo.url, fileExtension: plan.fileExtension, in: folder)
-                let after = try await compressPhoto(photo, plan, to: output)
-                if skipLarger && after >= before {
-                    try? FileManager.default.removeItem(at: output)
-                    return .skipped
-                }
+                let after = try await compressPhoto(photo, plan, to: output, skipIfNotSmaller: skipLarger)
+                if skipLarger && after >= before { return .skipped }
                 return .done(output: output, before: before, after: after)
             }
         } catch is CancellationError {

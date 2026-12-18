@@ -100,7 +100,7 @@ Measured sizes in MB:
 | PNG screenshot | 0.59 | 0.59 | 0.39 | 0.50 | 0.22 | 0.18 (target 0.2) |
 | Real iPhone HEIC photo | TODO: measure on real iPhone footage | | | | | |
 
-PNG is lossless, so **Best quality** ignores the quality setting for a PNG source and the screenshot stays at 0.59 MB. When the estimate shows that photos may not get smaller, the window offers **Skip photos that don't get smaller**. With it on, Smol writes no output for those photos.
+PNG is lossless, so **Best quality** ignores the quality setting for a PNG source and the screenshot stays at 0.59 MB. When the estimate shows that photos may not get smaller, the window offers **Skip photos that don't get smaller**. With it on, Smol encodes each photo in memory first and saves nothing for a photo that doesn't come out smaller.
 
 ### Estimates
 

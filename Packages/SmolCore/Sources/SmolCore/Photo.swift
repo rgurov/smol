@@ -99,10 +99,12 @@ func encodedPhoto(_ source: PhotoSource, _ plan: PhotoPlan) throws -> Data {
     return data
 }
 
-/// Encodes one photo to `destination`, keeping metadata and dates. Returns the bytes written.
-public func compressPhoto(_ source: PhotoSource, _ plan: PhotoPlan, to destination: URL) async throws -> Int64 {
+/// Encodes one photo to `destination`, keeping metadata and dates. Returns the encoded size. With `skipIfNotSmaller`,
+/// an encode at least as big as the source writes nothing.
+public func compressPhoto(_ source: PhotoSource, _ plan: PhotoPlan, to destination: URL, skipIfNotSmaller: Bool = false) async throws -> Int64 {
     try await failingAs(source.url) {
         let data = try encodedPhoto(source, plan)
+        if skipIfNotSmaller && Int64(data.count) >= source.fileSize { return Int64(data.count) }
         try await writeThenMove(to: destination) { try data.write(to: $0) }
         let dates = try? FileManager.default.attributesOfItem(atPath: source.url.path).filter { $0.key == .creationDate || $0.key == .modificationDate }
         try? FileManager.default.setAttributes(dates ?? [:], ofItemAtPath: destination.path)

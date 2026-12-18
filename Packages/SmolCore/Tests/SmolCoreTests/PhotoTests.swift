@@ -176,6 +176,21 @@ import Testing
         #expect(Set(folder.contents) == [input.lastPathComponent, output.lastPathComponent])
     }
 
+    @Test func skipIfNotSmallerWritesOnlySmallerPhotos() async throws {
+        let folder = TempFolder()
+        let input = folder.file("photo.jpg")
+        writeImage(makeImage(width: 400, height: 300), to: input)
+        guard case .photo(let source) = try await probe(input) else { Issue.record("not a photo"); return }
+        let png = folder.file("photo (smol).png")  // lossless, so bigger than the JPEG
+        let grown = try await compressPhoto(source, plan(source, PhotoOptions(format: .png)), to: png, skipIfNotSmaller: true)
+        #expect(grown >= source.fileSize)
+        #expect(folder.contents == ["photo.jpg"])
+        let jpeg = folder.file("photo (smol).jpg")
+        let shrunk = try await compressPhoto(source, plan(source, PhotoOptions(preset: .tiny, format: .jpeg)), to: jpeg, skipIfNotSmaller: true)
+        #expect(shrunk < source.fileSize)
+        #expect(fileSize(jpeg) == shrunk)
+    }
+
     @Test func missingFolderIsNotWritable() async throws {
         let folder = TempFolder()
         let input = folder.file("photo.jpg")
