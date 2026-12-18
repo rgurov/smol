@@ -93,6 +93,14 @@ let presets: [Preset] = [.bestQuality, .balanced, .small, .tiny, .fitUnder(bytes
         #expect(fitUnderBitrate(bytes: 10_000_000, duration: 10, audioBitrate: 0) == 6_800_000)
     }
 
+    @Test func hugeFitUnderTargetDoesNotOverflow() {
+        var src = video(1920, 1080, duration: 0.5)
+        src.videoBitrate = 0  // unknown, so nothing caps the target's bitrate
+        let p = plan(src, VideoOptions(preset: .fitUnder(bytes: .max)))
+        #expect(p.rate == .bitrate(Int(1e12 * 8 * 0.85 / 0.5) - 128_000))
+        #expect(quickEstimate(src, p).bytes > 0)
+    }
+
     @Test func fitUnderStepsDownUntilTheBitrateBuysEnoughBitsPerPixel() {
         let src = video(3840, 2160, duration: 60)
         // 25 MB / 60 s ≈ 2.87 Mbps: H.264 needs 0.05 bpp, which 1280x720@30 (2.76 Mbps) meets.

@@ -52,8 +52,14 @@ struct SectionSettings<Format: Hashable, Limit: Hashable>: Equatable {
     var quality: Double?
     var limit: Limit?
 
-    /// A Fit under limit must be a positive size before anything is planned with it.
-    var isValid: Bool { choice != .fitUnder || fitUnder > 0 }
+    /// The Fit under limit in bytes, or `nil` when it is outside 1 KB to 1 TB (or not a number).
+    private var limitBytes: Int64? {
+        let bytes = fitUnder * Double(unit.rawValue)
+        return (1e3...1e12).contains(bytes) ? Int64(bytes) : nil
+    }
+
+    /// A Fit under limit must be a sane size before anything is planned with it.
+    var isValid: Bool { choice != .fitUnder || limitBytes != nil }
 
     var preset: Preset {
         switch choice {
@@ -61,7 +67,8 @@ struct SectionSettings<Format: Hashable, Limit: Hashable>: Equatable {
         case .balanced: .balanced
         case .small: .small
         case .tiny: .tiny
-        case .fitUnder: .fitUnder(bytes: Int64(fitUnder * Double(unit.rawValue)))
+        // An invalid limit is never planned with (see `isValid`); 0 only keeps this from trapping.
+        case .fitUnder: .fitUnder(bytes: limitBytes ?? 0)
         }
     }
 
