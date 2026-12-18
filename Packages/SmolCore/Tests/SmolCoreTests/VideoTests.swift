@@ -94,6 +94,10 @@ struct Played {
         let played = try await Played(output)
         #expect(played.displayed == CGSize(width: 480, height: 852))
         #expect(played.audioTracks == 0)
+        for (x, y) in [(0.5, 0.02), (0.02, 0.5), (0.98, 0.5), (0.5, 0.98)] {
+            let (before, after) = (try await firstFrameGray(input, x: x, y: y), try await firstFrameGray(output, x: x, y: y))
+            #expect(abs(before - after) < 40, "gray at (\(x), \(y)): \(before) before, \(after) after")
+        }
     }
 
     @Test func clipUnderOneFrameASecondCompresses() async throws {
@@ -105,6 +109,26 @@ struct Played {
         let output = folder.file("out.mp4")
         try await compressVideo(source, plan(source, VideoOptions()), to: output) { _ in }
         #expect(try await Played(output).displayed == CGSize(width: 320, height: 240))
+    }
+
+    /// A stored transform can scale as well as turn. The encoder already scales to the displayed size, so the
+    /// output must keep only the turn, and stretch rather than letterbox a frame whose aspect the scale changed.
+    @Test(arguments: [CGAffineTransform(a: 0, b: 0.5, c: -0.5, d: 0, tx: 240, ty: 0),  // quarter turn at half size
+                      CGAffineTransform(a: 0.5, b: 0, c: 0, d: 1, tx: 0, ty: 0)])       // anamorphic squeeze
+    func scaledTransformIsAppliedOnce(transform: CGAffineTransform) async throws {
+        let folder = TempFolder()
+        let input = folder.file("scaled.mov")
+        try await makeClip(at: input, seconds: 1, width: 640, height: 480, transform: transform, audio: false)
+        let source = try await probeVideo(input)
+        let shown = CGRect(x: 0, y: 0, width: 640, height: 480).applying(transform).size
+        #expect(source.pixelSize == PixelSize(width: Int(shown.width), height: Int(shown.height)))
+        let output = folder.file("out.mp4")
+        try await compressVideo(source, plan(source, VideoOptions()), to: output) { _ in }
+        #expect(try await Played(output).displayed == shown)
+        for (x, y) in [(0.5, 0.02), (0.02, 0.5), (0.98, 0.5), (0.5, 0.98)] {
+            let (before, after) = (try await firstFrameGray(input, x: x, y: y), try await firstFrameGray(output, x: x, y: y))
+            #expect(abs(before - after) < 40, "gray at (\(x), \(y)): \(before) before, \(after) after")
+        }
     }
 
     @Test func cancelRemovesThePartialFile() async throws {

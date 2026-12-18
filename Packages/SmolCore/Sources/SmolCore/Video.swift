@@ -138,7 +138,8 @@ private func videoSettings(_ plan: VideoPlan, width: Int, height: Int, scaled: B
         compression[AVVideoProfileLevelKey] = (tenBit ? kVTProfileLevel_HEVC_Main10_AutoLevel : kVTProfileLevel_HEVC_Main_AutoLevel) as String
     }
     settings[AVVideoCompressionPropertiesKey] = compression
-    if scaled { settings[AVVideoScalingModeKey] = AVVideoScalingModeResizeAspect }
+    // Stretch, not letterbox: the size already has the displayed aspect, which a scaled transform can change.
+    if scaled { settings[AVVideoScalingModeKey] = AVVideoScalingModeResize }
     return settings
 }
 
@@ -160,13 +161,15 @@ func encodeVideo(_ source: VideoSource, _ plan: VideoPlan, range: CMTimeRange? =
         kCVPixelBufferPixelFormatTypeKey as String: tenBit ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange])
     videoOutput.alwaysCopiesSampleData = false
     // The plan's size is as displayed; the encoder works on stored frames, which a quarter turn swaps.
-    let turned = abs(transform.b) > 0.5
+    let turned = abs(transform.b) > abs(transform.a)
     let (width, height) = turned ? (plan.outputSize.height, plan.outputSize.width) : (plan.outputSize.width, plan.outputSize.height)
     let scaled = width != Int(natural.width.rounded()) || height != Int(natural.height.rounded())
     let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings(plan, width: width, height: height, scaled: scaled,
                                                                                          frameRate: source.frameRate, tenBit: tenBit))
-    // Keep the rotation and recompute its translation for the new size.
-    let rotation = CGAffineTransform(a: transform.a, b: transform.b, c: transform.c, d: transform.d, tx: 0, ty: 0)
+    // Keep only the turn or flip and recompute its translation for the new size: the plan's size already has any scale.
+    func unit(_ value: CGFloat) -> CGFloat { value < 0 ? -1 : 1 }
+    let rotation = turned ? CGAffineTransform(a: 0, b: unit(transform.b), c: unit(transform.c), d: 0, tx: 0, ty: 0)
+        : CGAffineTransform(a: unit(transform.a), b: 0, c: 0, d: unit(transform.d), tx: 0, ty: 0)
     let box = CGRect(x: 0, y: 0, width: width, height: height).applying(rotation)
     videoInput.transform = rotation.concatenating(CGAffineTransform(translationX: -box.minX, y: -box.minY))
     var pairs: [(AVAssetReaderOutput, AVAssetWriterInput)] = [(videoOutput, videoInput)]

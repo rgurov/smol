@@ -67,6 +67,19 @@ func displayedColor(_ url: URL, x: Double, y: Double) -> (r: Int, g: Int, b: Int
     return (Int(pixel[0]), Int(pixel[1]), Int(pixel[2]))
 }
 
+/// The gray level of a video's first frame at a relative position, as displayed.
+func firstFrameGray(_ url: URL, x: Double, y: Double) async throws -> Int {
+    let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+    generator.appliesPreferredTrackTransform = true
+    let image = try await generator.image(at: .zero).image
+    var pixel = [UInt8](repeating: 0, count: 4)
+    let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    let (w, h) = (Double(image.width), Double(image.height))
+    context.draw(image, in: CGRect(x: -x * w, y: -(1 - y) * h + 1, width: w, height: h))
+    return Int(pixel[1])
+}
+
 func imageProperties(_ url: URL) -> [CFString: Any] {
     CGImageSourceCopyPropertiesAtIndex(CGImageSourceCreateWithURL(url as CFURL, nil)!, 0, nil) as! [CFString: Any]
 }
