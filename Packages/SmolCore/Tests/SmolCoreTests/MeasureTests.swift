@@ -1,4 +1,5 @@
-import Foundation
+import AVFoundation
+import ImageIO
 import Testing
 @testable import SmolCore
 
@@ -43,6 +44,58 @@ private let fixtures = ProcessInfo.processInfo.environment["SMOL_MEASURE_FIXTURE
     @Test func tenBitDetection() async throws {
         #expect(try await probeVideo(fixtures!.appendingPathComponent("cam_hlg10_1080.mov")).isTenBit)
         #expect(try await !probeVideo(fixtures!.appendingPathComponent("cam_1080_iphoneT.mov")).isTenBit)
+    }
+
+    @Test func hdrBecomesMain10HEVCOrSDRH264() async throws {
+        let folder = TempFolder()
+        let source = try await probeVideo(fixtures!.appendingPathComponent("cam_hlg10_1080.mov"))
+        for format in [VideoFormat.mp4HEVC, .mp4H264] {
+            let output = folder.file("hlg-\(format.rawValue).mp4")
+            try await compressVideo(source, plan(source, VideoOptions(preset: .small, format: format)), to: output) { _ in }
+            let track = try #require(try await AVURLAsset(url: output).loadTracks(withMediaType: .video).first)
+            let description = try #require(try await track.load(.formatDescriptions).first)
+            let extensions = CMFormatDescriptionGetExtensions(description) as? [CFString: Any] ?? [:]
+            let transfer = extensions[kCMFormatDescriptionExtension_TransferFunction] as? String
+            if format == .mp4HEVC {
+                #expect(try await probeVideo(output).isTenBit)
+                #expect(transfer == kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG as String)
+            } else {
+                #expect(transfer == kCMFormatDescriptionTransferFunction_ITU_R_709_2 as String)
+                #expect(extensions[kCMFormatDescriptionExtension_ColorPrimaries] as? String == kCMFormatDescriptionColorPrimaries_ITU_R_709_2 as String)
+            }
+        }
+    }
+
+    @Test func videoKeepsDateLocationAudioAndRotation() async throws {
+        let folder = TempFolder()
+        let input = fixtures!.appendingPathComponent("cam_1080_iphoneT.mov")
+        let source = try await probeVideo(input)
+        let sourceDate = try await AVURLAsset(url: input).load(.creationDate)?.load(.dateValue)
+        #expect(sourceDate != nil)
+        for format in [VideoFormat.mp4HEVC, .movHEVC] {
+            let output = folder.file("cam.\(format == .movHEVC ? "mov" : "mp4")")
+            let p = plan(source, VideoOptions(preset: .small, format: format))
+            try await compressVideo(source, p, to: output) { _ in }
+            let asset = AVURLAsset(url: output)
+            #expect(try await asset.load(.creationDate)?.load(.dateValue) == sourceDate, "\(format)")
+            let metadata = try await asset.load(.metadata)
+            #expect(metadata.contains { $0.commonKey == .commonKeyLocation || $0.identifier == .quickTimeMetadataLocationISO6709 }, "\(format) location")
+            let played = try await Played(output)
+            #expect(played.displayed == CGSize(width: source.pixelSize.width, height: source.pixelSize.height))
+            #expect(played.audioTracks == 1)
+        }
+    }
+
+    @Test func photoKeepsGPSAndColorProfileThroughAResize() async throws {
+        let folder = TempFolder()
+        guard case .photo(let source) = try await probe(fixtures!.appendingPathComponent("photo_12mp.jpg")) else { Issue.record("not a photo"); return }
+        let output = folder.file("small.jpg")
+        _ = try await compressPhoto(source, plan(source, PhotoOptions(preset: .small, format: .jpeg)), to: output)
+        let props = imageProperties(output)
+        #expect(props[kCGImagePropertyGPSDictionary] != nil)
+        #expect(props[kCGImagePropertyProfileName] as? String == "Display P3")
+        #expect(props[kCGImagePropertyOrientation] as? Int == 1)
+        #expect(props[kCGImagePropertyPixelWidth] as? Int == 1536 && props[kCGImagePropertyPixelHeight] as? Int == 2048)
     }
 
     @Test func photoPresets() async throws {

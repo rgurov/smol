@@ -77,7 +77,7 @@ func fileSize(_ url: URL) -> Int64 {
 
 /// Writes an H.264 .mov with moving stripes and, optionally, a mono AAC sine. `rotated` stores it with a
 /// quarter-turn transform, the way phones store portrait video.
-func makeClip(at url: URL, seconds: Double = 2, width: Int = 320, height: Int = 240, fps: Int32 = 30, rotated: Bool = false, audio: Bool = true) async throws {
+func makeClip(at url: URL, seconds: Double = 2, width: Int = 320, height: Int = 240, fps: Int32 = 30, rotated: Bool = false, audio: Bool = true, pcmAudio: Bool = false) async throws {
     let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
     let video = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height])
     video.expectsMediaDataInRealTime = false
@@ -85,18 +85,19 @@ func makeClip(at url: URL, seconds: Double = 2, width: Int = 320, height: Int = 
     let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: video, sourcePixelBufferAttributes: [
         kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: width, kCVPixelBufferHeightKey as String: height])
     writer.add(video)
-    let sound = AVAssetWriterInput(mediaType: .audio, outputSettings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44_100,
-                                                                      AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 64_000])
-    sound.expectsMediaDataInRealTime = false
-    if audio { writer.add(sound) }
-    precondition(writer.startWriting())
-    writer.startSession(atSourceTime: .zero)
-
     var description = AudioStreamBasicDescription(mSampleRate: 44_100, mFormatID: kAudioFormatLinearPCM,
                                                   mFormatFlags: kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked,
                                                   mBytesPerPacket: 2, mFramesPerPacket: 1, mBytesPerFrame: 2, mChannelsPerFrame: 1, mBitsPerChannel: 16, mReserved: 0)
     var format: CMAudioFormatDescription?
     CMAudioFormatDescriptionCreate(allocator: nil, asbd: &description, layoutSize: 0, layout: nil, magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &format)
+    // `pcmAudio` stores the samples as they are, the way some cameras write MOV.
+    let sound = pcmAudio ? AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: format)
+        : AVAssetWriterInput(mediaType: .audio, outputSettings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44_100,
+                                                                AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 64_000])
+    sound.expectsMediaDataInRealTime = false
+    if audio { writer.add(sound) }
+    precondition(writer.startWriting())
+    writer.startSession(atSourceTime: .zero)
     let frames = Int(seconds * Double(fps)), audioSamples = audio ? Int(seconds * 44_100) : 0
     var frame = 0, audioSample = 0
     // Feed whichever input is ready: the writer interleaves, so either may wait for the other.

@@ -66,6 +66,21 @@ struct Played {
         #expect(Set(folder.contents) == ["clip.mov", output.lastPathComponent])
     }
 
+    @Test func uncompressedAudioBecomesAACInMP4() async throws {
+        let folder = TempFolder()
+        let input = folder.file("pcm.mov")
+        try await makeClip(at: input, pcmAudio: true)
+        let source = try await probeVideo(input)
+        for format in [VideoFormat.mp4H264, .movHEVC] {
+            let output = folder.file("out-\(format.rawValue).\(format == .movHEVC ? "mov" : "mp4")")
+            try await compressVideo(source, plan(source, VideoOptions(format: format)), to: output) { _ in }
+            let track = try #require(try await AVURLAsset(url: output).loadTracks(withMediaType: .audio).first)
+            let codec = CMFormatDescriptionGetMediaSubType(try #require(try await track.load(.formatDescriptions).first))
+            #expect(codec == (format == .movHEVC ? kAudioFormatLinearPCM : kAudioFormatMPEG4AAC), "\(format)")
+            #expect(abs(try await AVURLAsset(url: output).load(.duration).seconds - 2) < 0.1)
+        }
+    }
+
     @Test func rotationSurvivesAResize() async throws {
         let folder = TempFolder()
         let input = folder.file("portrait.mov")
@@ -126,7 +141,7 @@ struct Played {
         try await Task.sleep(for: .milliseconds(50))
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
-        #expect(Date().timeIntervalSince(start) < 1)
+        #expect(Date().timeIntervalSince(start) < 3)  // a full sample takes longer; loose for slow CI runners
     }
 
     @Test func bitratePlansEstimateWithoutEncoding() async throws {

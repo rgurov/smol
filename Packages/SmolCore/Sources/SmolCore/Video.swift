@@ -8,8 +8,9 @@ func probeVideo(_ url: URL, fileSize: Int64) async throws(SmolError) -> VideoSou
         let asset = AVURLAsset(url: url)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw SmolError.unsupportedFormat(fileName: name) }
         let duration = try await asset.load(.duration).seconds
-        let (natural, transform, frameRate, dataRate, formats) = try await track.load(.naturalSize, .preferredTransform, .nominalFrameRate,
-                                                                                        .estimatedDataRate, .formatDescriptions)
+        let (natural, transform, frameRate, dataRate, formats, decodable) = try await track.load(
+            .naturalSize, .preferredTransform, .nominalFrameRate, .estimatedDataRate, .formatDescriptions, .isDecodable)
+        guard decodable else { throw SmolError.unsupportedFormat(fileName: name) }
         let audioRate = try await asset.loadTracks(withMediaType: .audio).first?.load(.estimatedDataRate) ?? 0
         let shown = CGRect(origin: .zero, size: natural).applying(transform)
         guard duration > 0, shown.width >= 2, shown.height >= 2 else { throw SmolError.unreadable(fileName: name) }
