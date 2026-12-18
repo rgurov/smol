@@ -1,0 +1,502 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4AD190C73FB150AF0127BBE9 /* SmolCore in Frameworks */ = {isa = PBXBuildFile; productRef = 097347DB9BFFAE5B939358C6 /* SmolCore */; };
+		F07BF266781535E9709D702D /* QuickAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BAFE369CB402B53EF72CC922 /* QuickAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A787D65CA8024D073573FD96 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 29E6F7A0C0BC86C72A3232B0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 902180BDF02730C60C5CF1DE;
+			remoteInfo = QuickAction;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		91AC8AFD7E40562A201427BD /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F07BF266781535E9709D702D /* QuickAction.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		4AA710ACF972F1415BE44523 /* SmolCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SmolCore; path = Packages/SmolCore; sourceTree = SOURCE_ROOT; };
+		6F71169A9371AA6E0AE43DE0 /* Smol.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Smol.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BAFE369CB402B53EF72CC922 /* QuickAction.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = QuickAction.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		5F9D2A3012D4376FD7FCF917 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				QuickAction.entitlements,
+			);
+			target = 902180BDF02730C60C5CF1DE /* QuickAction */;
+		};
+		636FB6CFEE411E16032A6C41 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 70B4EB87F493DB7406457BC0 /* Smol */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		2CC92A4BC3EA441CD866BD05 /* Smol */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				636FB6CFEE411E16032A6C41 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = Smol;
+			sourceTree = "<group>";
+		};
+		BAEDA35F22FBCFC2BEED6FD5 /* QuickAction */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5F9D2A3012D4376FD7FCF917 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = QuickAction;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		13895436A5711660F4D58495 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4AD190C73FB150AF0127BBE9 /* SmolCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		28F3BED8C868E922189CAB86 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				4AA710ACF972F1415BE44523 /* SmolCore */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		A34EB61002E8F115F950A8A2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BAFE369CB402B53EF72CC922 /* QuickAction.appex */,
+				6F71169A9371AA6E0AE43DE0 /* Smol.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D4E08C95A526CAE167FD5064 = {
+			isa = PBXGroup;
+			children = (
+				28F3BED8C868E922189CAB86 /* Packages */,
+				BAEDA35F22FBCFC2BEED6FD5 /* QuickAction */,
+				2CC92A4BC3EA441CD866BD05 /* Smol */,
+				A34EB61002E8F115F950A8A2 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		70B4EB87F493DB7406457BC0 /* Smol */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 71B08129E4E3E88A75E1410D /* Build configuration list for PBXNativeTarget "Smol" */;
+			buildPhases = (
+				1EE687A7FC397334FFB8EA60 /* Sources */,
+				4BB5BD78588DB39C24586D96 /* Resources */,
+				13895436A5711660F4D58495 /* Frameworks */,
+				91AC8AFD7E40562A201427BD /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0487A543B711C770DEFA16E4 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				2CC92A4BC3EA441CD866BD05 /* Smol */,
+			);
+			name = Smol;
+			packageProductDependencies = (
+				097347DB9BFFAE5B939358C6 /* SmolCore */,
+			);
+			productName = Smol;
+			productReference = 6F71169A9371AA6E0AE43DE0 /* Smol.app */;
+			productType = "com.apple.product-type.application";
+		};
+		902180BDF02730C60C5CF1DE /* QuickAction */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8B1ECD14337F87EEEEEB85D6 /* Build configuration list for PBXNativeTarget "QuickAction" */;
+			buildPhases = (
+				5E7BFD08B02B2B031821C2FA /* Sources */,
+				5FE110EE6285FBDA769A1DF8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				BAEDA35F22FBCFC2BEED6FD5 /* QuickAction */,
+			);
+			name = QuickAction;
+			packageProductDependencies = (
+			);
+			productName = QuickAction;
+			productReference = BAFE369CB402B53EF72CC922 /* QuickAction.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		29E6F7A0C0BC86C72A3232B0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					70B4EB87F493DB7406457BC0 = {
+						DevelopmentTeam = 7466LTZAX8;
+						ProvisioningStyle = Manual;
+					};
+					902180BDF02730C60C5CF1DE = {
+						DevelopmentTeam = 7466LTZAX8;
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 3C40BA3B49653BF55369E144 /* Build configuration list for PBXProject "Smol" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = D4E08C95A526CAE167FD5064;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				374CFB343E0413C1ACC2FBD6 /* XCLocalSwiftPackageReference "Packages/SmolCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A34EB61002E8F115F950A8A2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				70B4EB87F493DB7406457BC0 /* Smol */,
+				902180BDF02730C60C5CF1DE /* QuickAction */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4BB5BD78588DB39C24586D96 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5FE110EE6285FBDA769A1DF8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1EE687A7FC397334FFB8EA60 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E7BFD08B02B2B031821C2FA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0487A543B711C770DEFA16E4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 902180BDF02730C60C5CF1DE /* QuickAction */;
+			targetProxy = A787D65CA8024D073573FD96 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		00529A11B496157BFD72037D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = QuickAction/QuickAction.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = QuickAction/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.rgurov.smol.QuickAction;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		0EFABFA59B092725D6928067 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 7466LTZAX8;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		6D071A1A11FB8ABA97B2E27A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = QuickAction/QuickAction.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = QuickAction/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.rgurov.smol.QuickAction;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		72DA3AECD20734C26BF22010 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 7466LTZAX8;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		84199A1F1036635D78DFA3C9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = Smol/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.rgurov.smol;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		A23C1EF3A079E9E12FB9A96A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = Smol/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.rgurov.smol;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3C40BA3B49653BF55369E144 /* Build configuration list for PBXProject "Smol" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0EFABFA59B092725D6928067 /* Debug */,
+				72DA3AECD20734C26BF22010 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		71B08129E4E3E88A75E1410D /* Build configuration list for PBXNativeTarget "Smol" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				84199A1F1036635D78DFA3C9 /* Debug */,
+				A23C1EF3A079E9E12FB9A96A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8B1ECD14337F87EEEEEB85D6 /* Build configuration list for PBXNativeTarget "QuickAction" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00529A11B496157BFD72037D /* Debug */,
+				6D071A1A11FB8ABA97B2E27A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		374CFB343E0413C1ACC2FBD6 /* XCLocalSwiftPackageReference "Packages/SmolCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/SmolCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		097347DB9BFFAE5B939358C6 /* SmolCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SmolCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 29E6F7A0C0BC86C72A3232B0 /* Project object */;
+}
