@@ -1,6 +1,6 @@
 # Releasing
 
-The `Release` workflow (`.github/workflows/release.yml`) runs when you push a tag that starts with `v`. It builds a universal (Apple silicon and Intel) `Smol.app` and attaches `Smol-<version>.zip` to a new GitHub release. The release notes are generated from the commits since the previous release.
+The `Release` workflow (`.github/workflows/release.yml`) runs when you push a tag that starts with `v`. It builds a universal (Apple silicon and Intel) `Smol.app` and attaches `Smol-<version>.zip` to a new GitHub release. GitHub generates the release notes from the changes since the previous release.
 
 ## Cut a release
 
