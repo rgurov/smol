@@ -58,7 +58,7 @@ Smol opens one window for each selection and processes the files in one queue. E
 
 ## Presets
 
-Each preset sets a format, a quality, and a size limit. You can change the format in the window and change quality and size under **Advanced**.
+Each preset sets a format, a quality, and a size limit. You can change the format in the window and change quality and size under **Advanced**. **Fit under…** sets the quality itself to reach the size, so it has no quality slider.
 
 The sizes below come from one run on a Mac with an M4 chip. The test files are synthetic: a camera-like 1080p clip with iPhone rotation, a rendered 2560×1600 60 fps screen-like clip, a 12 MP JPEG, and a PNG screenshot. Your files will give different numbers.
 
@@ -104,7 +104,7 @@ PNG is lossless, so **Best quality** ignores the quality setting for a PNG sourc
 
 ### Estimates
 
-The window shows a size estimate before you compress. For video, Smol encodes short samples of the file, and the estimate was within ±30% in testing. On **Balanced** it was 7% and 8% above the real size. For photos, Smol encodes the image in memory, so the estimate matches the real output.
+The window shows a size estimate before you compress. For video, Smol encodes short samples of the file, and the estimate was within ±30% in testing. On **Balanced** it was 7% and 8% above the real size. For photos, Smol encodes up to 10 photos in memory, so for those the estimate matches the real output. Larger batches extrapolate from a sample of 10.
 
 ## Supported formats
 
@@ -128,7 +128,7 @@ Smol keeps this information:
 - With **Best quality**, a JPEG, HEIC, or PNG source keeps its format. Any other source, such as TIFF, WebP, or RAW, becomes a JPEG.
 - **Tiny** encodes at a fixed 1 Mbps, so **Small** can produce a smaller file. It did on both test clips.
 - A source that is already well compressed can come out bigger, as the screen clip did with **Best quality**.
-- Size estimates are approximate for video.
+- Size estimates are approximate for video and for batches of more than 10 photos.
 
 ## FAQ
 
