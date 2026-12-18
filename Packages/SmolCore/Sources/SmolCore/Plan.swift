@@ -52,7 +52,11 @@ public func plan(_ source: VideoSource, _ options: VideoOptions) -> VideoPlan {
                       source.videoBitrate > 0 ? source.videoBitrate : .max)
         let minBitsPerPixel = codec == .h264 ? 0.05 : 0.02
         let candidates = [result.outputSize] + fitUnderSteps.map { fit(source.pixelSize, shortSide: limit == 0 ? $0 : min(limit, $0)) }
-        result.outputSize = candidates.first { Double(bps) / (Double($0.width * $0.height) * source.frameRate) >= minBitsPerPixel } ?? candidates.last!
+        // A source already under its share keeps its size; frame rates above 30 don't force a smaller frame.
+        let fitsAlready = source.videoBitrate > 0 && bps == source.videoBitrate
+        let fps = min(source.frameRate, 30)
+        result.outputSize = fitsAlready ? candidates[0]
+            : candidates.first { Double(bps) / (Double($0.width * $0.height) * fps) >= minBitsPerPixel } ?? candidates.last!
         result.rate = .bitrate(bps)
         result.fitUnderBytes = bytes
     default:

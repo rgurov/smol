@@ -79,6 +79,13 @@ let presets: [Preset] = [.bestQuality, .balanced, .small, .tiny, .fitUnder(bytes
         #expect(p.fitUnderBytes == 25_000_000)
     }
 
+    @Test func fitUnderKeepsTheSizeOfAScreenRecordingThatAlreadyFits() {
+        var src = video(2560, 1600, duration: 20, fps: 60)
+        src.videoBitrate = 1_500_000
+        let p = plan(src, VideoOptions(preset: .fitUnder(bytes: 8_000_000), format: .mp4H264))
+        #expect(p.outputSize == PixelSize(width: 2560, height: 1600))
+    }
+
     @Test func fitUnderBitrateLeavesRoomForAudioAndMargin() {
         // 25 MB over 60 s with 128 kbps audio: 25e6 * 8 * 0.90 / 60 - 128k.
         #expect(fitUnderBitrate(bytes: 25_000_000, duration: 60, audioBitrate: 128_000) == 2_872_000)
