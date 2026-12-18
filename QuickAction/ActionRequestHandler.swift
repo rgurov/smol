@@ -13,7 +13,11 @@ final class ActionRequestHandler: NSObject, NSExtensionRequestHandling {
             var urls: [URL] = []
             for provider in providers {
                 let url: URL? = await withCheckedContinuation { continuation in
-                    _ = provider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url) }
+                    // shortcut: loadItem is deprecated in the macOS 27 SDK but is the path the prototype proved, switch to loadObject after a Finder check.
+                    provider.loadItem(forTypeIdentifier: "public.file-url") { item, _ in
+                        let data = item as? Data
+                        continuation.resume(returning: item as? URL ?? data.flatMap { URL(dataRepresentation: $0, relativeTo: nil) })
+                    }
                 }
                 if let url { urls.append(url) }
             }
